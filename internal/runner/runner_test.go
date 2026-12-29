@@ -28,7 +28,7 @@ func (f *fakeQuerier) Close(context.Context) error {
 }
 
 func TestCollectHostStatus(t *testing.T) {
-	vmms := []wmi.Object{{"Name": "vmms"}}
+	vmms := []wmi.Object{{"Name": "vmms", "DomainRole": uint16(3)}}
 	answer := func(rows []wmi.Object, err error) func(context.Context, string) ([]wmi.Object, error) {
 		return func(context.Context, string) ([]wmi.Object, error) { return rows, err }
 	}
@@ -60,7 +60,8 @@ func TestCollectHostStatus(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			client := &fakeQuerier{query: tt.query}
-			r := Runner{HostTimeout: 100 * time.Millisecond, Dial: func(context.Context, string) (hyperv.Querier, error) {
+			noAdmins := func(context.Context, string, hyperv.Querier) ([]model.Principal, error) { return nil, nil }
+			r := Runner{HostTimeout: 100 * time.Millisecond, Admins: noAdmins, Dial: func(context.Context, string) (hyperv.Querier, error) {
 				if tt.dial != nil {
 					return nil, tt.dial
 				}
@@ -78,5 +79,39 @@ func TestCollectHostStatus(t *testing.T) {
 				t.Error("the connection was not closed")
 			}
 		})
+	}
+}
+
+func TestCollectHostKeepsIncompleteAdmins(t *testing.T) {
+	client := &fakeQuerier{query: func(context.Context, string) ([]wmi.Object, error) {
+		return []wmi.Object{{"Name": "vmms", "DomainRole": uint16(3)}}, nil
+	}}
+	r := Runner{
+		HostTimeout: time.Second,
+		Dial:        func(context.Context, string) (hyperv.Querier, error) { return client, nil },
+		Admins: func(context.Context, string, hyperv.Querier) ([]model.Principal, error) {
+			return []model.Principal{{Name: `CONTOSO\alice`}}, errors.New("no SID")
+		},
+	}
+	host := r.CollectHost(context.Background(), "HV01")
+	if host.Status != model.StatusPartial || len(host.HyperVAdmins) != 1 || host.PartOK(model.PartAdmins) {
+		t.Errorf("got %+v", host)
+	}
+}
+
+func TestCollectHostSkipsAdminsOfDomainController(t *testing.T) {
+	client := &fakeQuerier{query: func(context.Context, string) ([]wmi.Object, error) {
+		return []wmi.Object{{"Name": "vmms", "Domain": "contoso.local", "DomainRole": uint16(5)}}, nil
+	}}
+	r := Runner{
+		HostTimeout: time.Second,
+		Dial:        func(context.Context, string) (hyperv.Querier, error) { return client, nil },
+		Admins: func(context.Context, string, hyperv.Querier) ([]model.Principal, error) {
+			t.Error("the group of the domain was read")
+			return nil, nil
+		},
+	}
+	if host := r.CollectHost(context.Background(), "DC01"); host.Status != model.StatusOK || !host.DomainController {
+		t.Errorf("got %+v", host)
 	}
 }

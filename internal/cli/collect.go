@@ -17,6 +17,7 @@ import (
 
 	"github.com/Keller-EC/HyperVHound/internal/auth"
 	"github.com/Keller-EC/HyperVHound/internal/hyperv"
+	"github.com/Keller-EC/HyperVHound/internal/localgroup"
 	"github.com/Keller-EC/HyperVHound/internal/model"
 	"github.com/Keller-EC/HyperVHound/internal/output"
 	"github.com/Keller-EC/HyperVHound/internal/runner"
@@ -91,6 +92,12 @@ func runCollect(cmd *cobra.Command, opts collectOptions, version string) error {
 			}
 			return client, nil
 		},
+		Admins: func(ctx context.Context, target string, client hyperv.Querier) ([]model.Principal, error) {
+			samr := func(ctx context.Context) ([]model.Principal, error) {
+				return localgroup.ReadSAMR(ctx, target, creds, opts.connectTimeout)
+			}
+			return localgroup.Read(ctx, samr, client)
+		},
 	}
 	host := r.CollectHost(cmd.Context(), opts.target)
 
@@ -157,6 +164,16 @@ func printHost(w io.Writer, host model.Host) error {
 			guest = vm.Guest.FQDN
 		}
 		_, _ = fmt.Fprintf(table, "%s\t%s\t%s\t%s\t%s\n", vm.Name, vm.State, yesNo(vm.Shielded), guest, vm.ID)
+	}
+	if len(host.HyperVAdmins) > 0 {
+		_, _ = fmt.Fprintln(table, "\nHYPER-V ADMINISTRATORS")
+	}
+	for _, a := range host.HyperVAdmins {
+		line := strings.TrimSpace(a.SID + " " + a.Name)
+		if a.Local {
+			line += " (local account)"
+		}
+		_, _ = fmt.Fprintln(table, line)
 	}
 	for _, p := range host.Parts {
 		if p.Status != model.PartOK {

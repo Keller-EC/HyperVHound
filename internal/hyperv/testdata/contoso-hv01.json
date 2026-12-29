@@ -1,4 +1,5 @@
 {
+  "Win32_ComputerSystem": [{"DNSHostName": "HV01", "Domain": "contoso.local", "DomainRole": 3}],
   "Msvm_VirtualSystemManagementService": [{"Name": "vmms"}],
   "Msvm_ComputerSystem": [
     {"Name": "HV01", "ElementName": "HV01", "EnabledState": 2, "ReplicationMode": null},

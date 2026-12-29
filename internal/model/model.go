@@ -32,17 +32,44 @@ const (
 
 // Host is a server that was asked for its virtual machines.
 //
-// ComputerSID and FQDN come from the computer object in Active Directory and
-// are empty when the host was not looked up there.
+// ComputerSID comes from the computer object in Active Directory and is empty
+// when the host was not looked up there. FQDN and Domain are empty for a host
+// outside a domain.
 type Host struct {
-	Target      string     `json:"target"`
-	Name        string     `json:"name,omitempty"`
-	FQDN        string     `json:"fqdn,omitempty"`
-	ComputerSID string     `json:"computer_sid,omitempty"`
-	Status      HostStatus `json:"status"`
-	Error       string     `json:"error,omitempty"`
-	Parts       []Part     `json:"parts,omitempty"`
-	VMs         []VM       `json:"vms,omitempty"`
+	Target      string `json:"target"`
+	Name        string `json:"name,omitempty"`
+	FQDN        string `json:"fqdn,omitempty"`
+	Domain      string `json:"domain,omitempty"`
+	ComputerSID string `json:"computer_sid,omitempty"`
+	// DomainController is only meaningful when Domain is known.
+	DomainController bool       `json:"domain_controller,omitempty"`
+	Status           HostStatus `json:"status"`
+	Error            string     `json:"error,omitempty"`
+	Parts            []Part     `json:"parts,omitempty"`
+	VMs              []VM       `json:"vms,omitempty"`
+	// HyperVAdmins are the members of the local group S-1-5-32-578. The list
+	// is complete only when the part PartAdmins is ok.
+	HyperVAdmins []Principal `json:"hyperv_admins,omitempty"`
+}
+
+// Principal is a member of a local group. SID is empty when the host only
+// told the name of a domain account.
+type Principal struct {
+	SID string `json:"sid,omitempty"`
+	// Name looks like CONTOSO\alice.
+	Name string `json:"name,omitempty"`
+	// Local accounts exist only on the host and not in Active Directory.
+	Local bool `json:"local,omitempty"`
+}
+
+// PartOK reports whether the named part was read completely.
+func (h Host) PartOK(name string) bool {
+	for _, p := range h.Parts {
+		if p.Name == name {
+			return p.Status == PartOK
+		}
+	}
+	return false
 }
 
 // Collected reports whether the list of machines was read.
@@ -59,6 +86,9 @@ const (
 	PartFailed      PartStatus = "failed"
 	PartUnsupported PartStatus = "unsupported"
 )
+
+// PartAdmins is the name of the part with the Hyper-V administrators.
+const PartAdmins = "admins"
 
 // Part is the result of one query. A failed part leaves its fields unknown
 // but does not discard the rest of the host.

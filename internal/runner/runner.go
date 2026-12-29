@@ -11,9 +11,11 @@ import (
 	"github.com/Keller-EC/HyperVHound/internal/wmi"
 )
 
-// Runner collects hosts with the given connection function.
+// Runner collects hosts with the given functions. Admins reads the members of
+// Hyper-V Administrators and may return an incomplete list with an error.
 type Runner struct {
 	Dial        func(ctx context.Context, target string) (hyperv.Querier, error)
+	Admins      func(ctx context.Context, target string, client hyperv.Querier) ([]model.Principal, error)
 	HostTimeout time.Duration
 }
 
@@ -38,9 +40,22 @@ func (r Runner) CollectHost(ctx context.Context, target string) model.Host {
 	if err != nil {
 		return fail(err)
 	}
-	host.Name, host.Parts, host.VMs = inv.HostName, inv.Parts, inv.VMs
+	host.Name, host.FQDN, host.Domain, host.DomainController = inv.HostName, inv.FQDN, inv.Domain, inv.DomainController
+	host.Parts, host.VMs = inv.Parts, inv.VMs
+
+	// On a domain controller the group belongs to the domain, not to the host,
+	// and SharpHound collects its members.
+	if !host.DomainController {
+		admins := model.Part{Name: model.PartAdmins, Status: model.PartOK}
+		host.HyperVAdmins, err = r.Admins(ctx, target, client)
+		if err != nil {
+			admins.Status, admins.Error = model.PartFailed, err.Error()
+		}
+		host.Parts = append(host.Parts, admins)
+	}
+
 	host.Status = model.StatusOK
-	for _, p := range inv.Parts {
+	for _, p := range host.Parts {
 		if p.Status == model.PartFailed {
 			host.Status = model.StatusPartial
 		}

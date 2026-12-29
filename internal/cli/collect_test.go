@@ -49,6 +49,11 @@ func TestPrintHost(t *testing.T) {
 			{ID: "11111111-AAAA-4AAA-8AAA-000000000001", Name: "DC01", State: "running", Shielded: &no, Guest: &model.Guest{FQDN: "DC01.contoso.local"}},
 			{ID: "11111111-AAAA-4AAA-8AAA-000000000002", Name: "FS01", State: "off"},
 		},
+		HyperVAdmins: []model.Principal{
+			{SID: "S-1-5-21-1111111111-2222222222-3333333333-1201"},
+			{SID: "S-1-5-21-4444444444-5555555555-6666666666-1001", Name: `HV01\backup`, Local: true},
+			{Name: `CONTOSO\alice`},
+		},
 	}
 	var out bytes.Buffer
 	if err := printHost(&out, host); err != nil {
@@ -59,6 +64,11 @@ func TestPrintHost(t *testing.T) {
 NAME  STATE    SHIELDED  GUEST               ID
 DC01  running  no        DC01.contoso.local  11111111-AAAA-4AAA-8AAA-000000000001
 FS01  off      unknown   unknown             11111111-AAAA-4AAA-8AAA-000000000002
+
+HYPER-V ADMINISTRATORS
+S-1-5-21-1111111111-2222222222-3333333333-1201
+S-1-5-21-4444444444-5555555555-6666666666-1001 HV01\backup (local account)
+CONTOSO\alice
 warning: guests: failed: connection reset
 `
 	if out.String() != want {

@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/oiweiwei/go-msrpc/dcerpc"
+	"github.com/oiweiwei/go-msrpc/smb2"
 	"github.com/oiweiwei/go-msrpc/ssp"
 	"github.com/oiweiwei/go-msrpc/ssp/credential"
 	"github.com/oiweiwei/go-msrpc/ssp/gssapi"
@@ -44,12 +46,21 @@ func NewCredentials(username, domain string, password Secret) (Credentials, erro
 	return Credentials{Username: username, Password: password}, nil
 }
 
+// SMBOption makes RPC over named pipes log in to SMB with this account.
+func (c Credentials) SMBOption() dcerpc.Option {
+	return dcerpc.WithSMBDialer(smb2.NewDialer(smb2.WithSign(), smb2.WithSecurity(c.options()...)))
+}
+
 // SecurityContext returns the state of one RPC login. Every call on that
 // connection needs the same context, another connection needs a new one.
 func (c Credentials) SecurityContext() context.Context {
-	return gssapi.NewSecurityContext(context.Background(),
+	return gssapi.NewSecurityContext(context.Background(), c.options()...)
+}
+
+func (c Credentials) options() []gssapi.ContextOption {
+	return []gssapi.ContextOption{
 		gssapi.WithCredential(credential.NewFromPassword(c.Username, string(c.Password))),
 		gssapi.WithMechanismFactory(ssp.SPNEGO),
 		gssapi.WithMechanismFactory(ssp.NTLM),
-	)
+	}
 }

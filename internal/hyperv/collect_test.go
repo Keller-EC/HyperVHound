@@ -66,8 +66,8 @@ func TestCollect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if inv.HostName != "HV01" {
-		t.Errorf("host name = %q", inv.HostName)
+	if inv.HostName != "HV01" || inv.FQDN != "hv01.contoso.local" || inv.Domain != "contoso.local" || inv.DomainController {
+		t.Errorf("unexpected host: %+v", inv)
 	}
 	want := []model.VM{
 		{
@@ -133,7 +133,7 @@ func TestCollectKeepsMachinesWhenPartsFail(t *testing.T) {
 		got[p.Name] = p.Status
 	}
 	want := map[string]model.PartStatus{
-		"machines": model.PartOK, "settings": model.PartOK, "guests": model.PartOK,
+		"machines": model.PartOK, "settings": model.PartOK, "guests": model.PartOK, "computer": model.PartOK,
 		"security": model.PartUnsupported, "shielding": model.PartFailed,
 	}
 	if !reflect.DeepEqual(got, want) {
@@ -159,6 +159,23 @@ func TestEnumName(t *testing.T) {
 	for value, want := range map[any]string{uint16(3): "off", uint16(99): "other_99", nil: ""} {
 		if got := enumName(wmi.Object{"EnabledState": value}, "EnabledState", stateNames); got != want {
 			t.Errorf("%v: got %q, want %q", value, got, want)
+		}
+	}
+}
+
+func TestCollectDomainRole(t *testing.T) {
+	for role, want := range map[uint16]struct {
+		domain string
+		dc     bool
+	}{0: {"", false}, 2: {"", false}, 3: {"contoso.local", false}, 4: {"contoso.local", true}, 5: {"contoso.local", true}} {
+		host := loadHost(t)
+		host.rows["Win32_ComputerSystem"][0]["DomainRole"] = role
+		inv, err := Collect(context.Background(), host)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if inv.Domain != want.domain || inv.DomainController != want.dc || (inv.FQDN != "") != (want.domain != "") {
+			t.Errorf("role %d: %q %q %v", role, inv.Domain, inv.FQDN, inv.DomainController)
 		}
 	}
 }

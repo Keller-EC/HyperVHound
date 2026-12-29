@@ -13,7 +13,10 @@ import (
 	"github.com/Keller-EC/HyperVHound/internal/wmi"
 )
 
-const namespace = `root\virtualization\v2`
+const (
+	namespace       = `root\virtualization\v2`
+	systemNamespace = `root\cimv2`
+)
 
 // Properties are listed one by one: Notes and GuestExchangeItems hold free
 // text of administrators, sometimes with passwords, and must not be read.
@@ -24,6 +27,7 @@ const (
 	querySettings  = "SELECT VirtualSystemIdentifier, VirtualSystemSubType, Version, SecureBootEnabled FROM Msvm_VirtualSystemSettingData WHERE VirtualSystemType = 'Microsoft:Hyper-V:System:Realized'"
 	querySecurity  = "SELECT InstanceID, TpmEnabled, ShieldingRequested FROM Msvm_SecuritySettingData"
 	queryShielding = "SELECT SystemName, Shielded FROM Msvm_SecurityElement"
+	queryComputer  = "SELECT DNSHostName, Domain, DomainRole FROM Win32_ComputerSystem"
 	queryGuests    = "SELECT SystemName, GuestIntrinsicExchangeItems FROM Msvm_KvpExchangeComponent"
 )
 
@@ -43,9 +47,12 @@ func findGUID(s string) string { return strings.ToUpper(guidPattern.FindString(s
 
 // Inventory is the data of one host.
 type Inventory struct {
-	HostName string
-	VMs      []model.VM
-	Parts    []model.Part
+	HostName         string
+	FQDN             string
+	Domain           string
+	DomainController bool
+	VMs              []model.VM
+	Parts            []model.Part
 }
 
 // Collect reads the inventory. It fails only when the list of machines cannot
@@ -100,7 +107,41 @@ func Collect(ctx context.Context, q Querier) (Inventory, error) {
 	} {
 		inv.Parts = append(inv.Parts, inv.collectPart(ctx, q, index, p.name, p.wql, p.key, p.apply))
 	}
+	inv.Parts = append(inv.Parts, inv.collectComputer(ctx, q))
 	return inv, nil
+}
+
+// collectComputer reads the domain of the host. IDs of well-known groups in
+// BloodHound contain it.
+func (inv *Inventory) collectComputer(ctx context.Context, q Querier) model.Part {
+	part := model.Part{Name: "computer", Status: model.PartFailed}
+	rows, err := q.Query(ctx, systemNamespace, queryComputer)
+	if err != nil {
+		part.Error = err.Error()
+		return part
+	}
+	if len(rows) != 1 {
+		part.Error = fmt.Sprintf("expected one computer, got %d", len(rows))
+		return part
+	}
+	name, _ := rows[0].String("DNSHostName")
+	domain, _ := rows[0].String("Domain")
+	role, ok := rows[0].Int("DomainRole")
+	if !ok {
+		part.Error = "the domain role is unknown"
+		return part
+	}
+	// 0 and 2 are computers in a workgroup, 4 and 5 are domain controllers:
+	// https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-computersystem
+	if role != 0 && role != 2 {
+		inv.Domain = strings.ToLower(wmi.CleanText(domain))
+		if name = wmi.CleanText(name); name != "" && inv.Domain != "" {
+			inv.FQDN = strings.ToLower(name) + "." + inv.Domain
+		}
+	}
+	inv.DomainController = role >= 4
+	part.Status = model.PartOK
+	return part
 }
 
 func (inv *Inventory) collectPart(ctx context.Context, q Querier, index map[string]int,

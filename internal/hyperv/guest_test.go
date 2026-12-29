@@ -5,6 +5,8 @@ import (
 	"testing"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/Keller-EC/HyperVHound/internal/wmi"
 )
 
 func item(name, data string) string {
@@ -18,7 +20,7 @@ func TestParseGuestCleansNames(t *testing.T) {
 		{"trailing dot", "dc01.contoso.local.", "dc01.contoso.local"},
 		{"escape sequence", "dc01&#x9;\x7f.contoso.local", "dc01.contoso.local"},
 		{"right-to-left override", "dc01\u202e.contoso.local", "dc01.contoso.local"},
-		{"too long", strings.Repeat("a", maxText+1), ""},
+		{"too long", strings.Repeat("a", wmi.MaxText+1), ""},
 	}
 	for _, tt := range tests {
 		guest, err := parseGuest([]string{item("OSName", "Windows"), item("FullyQualifiedDomainName", tt.data)})
@@ -60,7 +62,7 @@ func FuzzParseGuest(f *testing.F) {
 			return
 		}
 		for _, s := range []string{guest.FQDN, guest.OSName, guest.OSVersion} {
-			if utf8.RuneCountInString(s) > maxText {
+			if utf8.RuneCountInString(s) > wmi.MaxText {
 				t.Errorf("too long: %d", len(s))
 			}
 			for _, r := range s {

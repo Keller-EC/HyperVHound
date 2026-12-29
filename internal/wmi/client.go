@@ -44,20 +44,6 @@ type Client struct {
 	namespaces map[string]iwbemservices.ServicesClient
 }
 
-// callContext takes deadlines from the caller and the login state from the
-// connection, because go-msrpc looks for that state in the context.
-type callContext struct {
-	context.Context
-	security context.Context
-}
-
-func (c callContext) Value(key any) any {
-	if v := c.security.Value(key); v != nil {
-		return v
-	}
-	return c.Context.Value(key)
-}
-
 // Dial logs in to the host and activates its WMI service.
 func Dial(ctx context.Context, host string, creds auth.Credentials, connectTimeout time.Duration) (*Client, error) {
 	address := net.JoinHostPort(host, endpointMapperPort)
@@ -70,7 +56,7 @@ func Dial(ctx context.Context, host string, creds auth.Credentials, connectTimeo
 	_ = probe.Close()
 
 	secure := []dcerpc.Option{dcerpc.WithSeal(), dcerpc.WithTargetName("host/" + host)}
-	act, version, err := activate(callContext{ctx, creds.SecurityContext()}, address, secure)
+	act, version, err := activate(auth.WithDeadline(ctx, creds.SecurityContext()), address, secure)
 	if err != nil {
 		return nil, err
 	}
@@ -81,7 +67,7 @@ func Dial(ctx context.Context, host string, creds auth.Credentials, connectTimeo
 		unknown:    act.RemoteUnknown,
 		namespaces: map[string]iwbemservices.ServicesClient{},
 	}
-	ctx = callContext{ctx, c.security}
+	ctx = auth.WithDeadline(ctx, c.security)
 	opts := append([]dcerpc.Option{dcerpc.WithTimeout(callTimeout)}, act.OXIDBindings.EndpointsByProtocol("ncacn_ip_tcp")...)
 	c.conn, err = dcerpc.Dial(ctx, host, opts...)
 	if err != nil {
@@ -138,7 +124,7 @@ func activate(ctx context.Context, address string, secure []dcerpc.Option) (*iac
 
 // Close ends the session.
 func (c *Client) Close(ctx context.Context) error {
-	return c.conn.Close(callContext{ctx, c.security})
+	return c.conn.Close(auth.WithDeadline(ctx, c.security))
 }
 
 // Query runs a WQL query and returns all rows. Anything except SELECT is
@@ -155,7 +141,7 @@ func (c *Client) Query(ctx context.Context, namespace, wql string) (rows []Objec
 		}
 	}()
 
-	ctx = callContext{ctx, c.security}
+	ctx = auth.WithDeadline(ctx, c.security)
 	services, err := c.open(ctx, namespace)
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", namespace, classify(err))

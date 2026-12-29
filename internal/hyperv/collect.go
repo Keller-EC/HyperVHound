@@ -76,13 +76,13 @@ func Collect(ctx context.Context, q Querier) (Inventory, error) {
 		// The host is listed next to its guests, with a computer name in
 		// place of the GUID. Caption is no help, it depends on the language.
 		if id == "" || len(id) != len(name) {
-			inv.HostName = cleanText(name)
+			inv.HostName = wmi.CleanText(name)
 			continue
 		}
 		index[id] = len(inv.VMs)
 		inv.VMs = append(inv.VMs, model.VM{
 			ID:              id,
-			Name:            cleanText(display),
+			Name:            wmi.CleanText(display),
 			State:           enumName(row, "EnabledState", stateNames),
 			ReplicationMode: enumName(row, "ReplicationMode", replicationNames),
 		})
@@ -139,7 +139,7 @@ func applySettings(vm *model.VM, row wmi.Object) error {
 		}
 	}
 	if version, ok := row.String("Version"); ok {
-		vm.ConfigVersion = cleanText(version)
+		vm.ConfigVersion = wmi.CleanText(version)
 	}
 	vm.SecureBootEnabled = boolProperty(row, "SecureBootEnabled")
 	return nil

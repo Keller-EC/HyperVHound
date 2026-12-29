@@ -4,17 +4,12 @@ import (
 	"encoding/xml"
 	"fmt"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/Keller-EC/HyperVHound/internal/model"
+	"github.com/Keller-EC/HyperVHound/internal/wmi"
 )
 
-const (
-	maxGuestItem = 64 << 10
-	// A DNS name has at most 253 characters, the OS names are shorter.
-	maxText = 256
-)
+const maxGuestItem = 64 << 10
 
 type guestItem struct {
 	Properties []struct {
@@ -39,11 +34,11 @@ func parseGuest(items []string) (*model.Guest, error) {
 		}
 		switch name {
 		case "FullyQualifiedDomainName":
-			guest.FQDN = strings.TrimSuffix(cleanText(data), ".")
+			guest.FQDN = strings.TrimSuffix(wmi.CleanText(data), ".")
 		case "OSName":
-			guest.OSName = cleanText(data)
+			guest.OSName = wmi.CleanText(data)
 		case "OSVersion":
-			guest.OSVersion = cleanText(data)
+			guest.OSVersion = wmi.CleanText(data)
 		}
 	}
 	if guest == (model.Guest{}) {
@@ -69,20 +64,4 @@ func parseGuestItem(raw string) (name, data string, err error) {
 		}
 	}
 	return name, data, nil
-}
-
-// cleanText removes characters that could break a terminal or hide part of a
-// name. A value that is too long is dropped: a cut name could match another
-// computer.
-func cleanText(s string) string {
-	s = strings.TrimSpace(strings.Map(func(r rune) rune {
-		if r == utf8.RuneError || !unicode.IsPrint(r) {
-			return -1
-		}
-		return r
-	}, s))
-	if utf8.RuneCountInString(s) > maxText {
-		return ""
-	}
-	return s
 }

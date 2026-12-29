@@ -85,16 +85,3 @@ func TestDialReportsUnreachableHost(t *testing.T) {
 		t.Errorf("took %v", d)
 	}
 }
-
-func TestCallContextKeepsCallerDeadline(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	security := auth.Credentials{Username: `CONTOSO\alice`}.SecurityContext()
-	child, stop := context.WithTimeout(callContext{ctx, security}, time.Hour)
-	defer stop()
-	cancel()
-	select {
-	case <-child.Done():
-	case <-time.After(5 * time.Second):
-		t.Fatal("canceling the caller did not cancel the call")
-	}
-}

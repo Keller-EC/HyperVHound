@@ -1,0 +1,24 @@
+{
+  "format_version": 1,
+  "tool_version": "test",
+  "collected_at": "2026-01-02T00:00:00Z",
+  "host": {
+    "target": "hv02.contoso.local",
+    "name": "HV02",
+    "fqdn": "hv02.contoso.local",
+    "computer_sid": "S-1-5-21-1111111111-2222222222-3333333333-1106",
+    "status": "partial",
+    "vms": [
+      {
+        "id": "11111111-AAAA-4AAA-8AAA-000000000001",
+        "name": "DC01",
+        "state": "off",
+        "replication_mode": "none",
+        "generation": 2,
+        "config_version": "10.0",
+        "secure_boot_enabled": true,
+        "shielded": false
+      }
+    ]
+  }
+}

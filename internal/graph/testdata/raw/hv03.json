@@ -1,0 +1,12 @@
+{
+  "format_version": 1,
+  "tool_version": "test",
+  "collected_at": "2026-01-02T00:00:00Z",
+  "host": {
+    "target": "hv03.contoso.local",
+    "fqdn": "hv03.contoso.local",
+    "computer_sid": "S-1-5-21-1111111111-2222222222-3333333333-1107",
+    "status": "unreachable",
+    "error": "host is unreachable"
+  }
+}

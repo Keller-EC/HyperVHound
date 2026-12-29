@@ -1,0 +1,220 @@
+{
+  "metadata": {
+    "source_kind": "HyperV"
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "HV04-HYPERV",
+        "kinds": [
+          "HyperV_Host"
+        ],
+        "properties": {
+          "collected": true,
+          "collectionstatus": "ok",
+          "environmentid": "HV04-HYPERV",
+          "hostname": "HV04",
+          "name": "HYPER-V@HV04",
+          "vmcount": 0
+        }
+      },
+      {
+        "id": "S-1-5-21-1111111111-2222222222-3333333333-1105-11111111-AAAA-4AAA-8AAA-000000000001",
+        "kinds": [
+          "HyperV_VM"
+        ],
+        "properties": {
+          "configversion": "10.0",
+          "environmentid": "S-1-5-21-1111111111-2222222222-3333333333-1105-HYPERV",
+          "generation": 2,
+          "guestfqdn": "dc01.contoso.local",
+          "guestos": "Windows Server 2022 Standard",
+          "guestosversion": "10.0.20348",
+          "name": "DC01@HV01.CONTOSO.LOCAL",
+          "replicationmode": "none",
+          "securebootenabled": true,
+          "shielded": false,
+          "shieldingrequested": false,
+          "state": "running",
+          "vmid": "11111111-AAAA-4AAA-8AAA-000000000001",
+          "vmname": "DC01",
+          "vtpmenabled": false
+        }
+      },
+      {
+        "id": "S-1-5-21-1111111111-2222222222-3333333333-1105-11111111-AAAA-4AAA-8AAA-000000000002",
+        "kinds": [
+          "HyperV_VM"
+        ],
+        "properties": {
+          "configversion": "5.0",
+          "environmentid": "S-1-5-21-1111111111-2222222222-3333333333-1105-HYPERV",
+          "generation": 1,
+          "name": "FS01@HV01.CONTOSO.LOCAL",
+          "replicationmode": "none",
+          "state": "off",
+          "vmid": "11111111-AAAA-4AAA-8AAA-000000000002",
+          "vmname": "FS01"
+        }
+      },
+      {
+        "id": "S-1-5-21-1111111111-2222222222-3333333333-1105-11111111-AAAA-4AAA-8AAA-000000000003",
+        "kinds": [
+          "HyperV_VM"
+        ],
+        "properties": {
+          "configversion": "10.0",
+          "environmentid": "S-1-5-21-1111111111-2222222222-3333333333-1105-HYPERV",
+          "generation": 2,
+          "name": "SQL01@HV01.CONTOSO.LOCAL",
+          "replicationmode": "none",
+          "securebootenabled": true,
+          "shielded": true,
+          "shieldingrequested": true,
+          "state": "running",
+          "vmid": "11111111-AAAA-4AAA-8AAA-000000000003",
+          "vmname": "SQL01",
+          "vtpmenabled": true
+        }
+      },
+      {
+        "id": "S-1-5-21-1111111111-2222222222-3333333333-1105-11111111-AAAA-4AAA-8AAA-000000000004",
+        "kinds": [
+          "HyperV_VM"
+        ],
+        "properties": {
+          "configversion": "10.0",
+          "environmentid": "S-1-5-21-1111111111-2222222222-3333333333-1105-HYPERV",
+          "generation": 2,
+          "name": "WEB01@HV01.CONTOSO.LOCAL",
+          "replicationmode": "replica",
+          "securebootenabled": true,
+          "shielded": false,
+          "shieldingrequested": false,
+          "state": "off",
+          "vmid": "11111111-AAAA-4AAA-8AAA-000000000004",
+          "vmname": "WEB01",
+          "vtpmenabled": false
+        }
+      },
+      {
+        "id": "S-1-5-21-1111111111-2222222222-3333333333-1105-HYPERV",
+        "kinds": [
+          "HyperV_Host"
+        ],
+        "properties": {
+          "collected": true,
+          "collectionstatus": "ok",
+          "computersid": "S-1-5-21-1111111111-2222222222-3333333333-1105",
+          "environmentid": "S-1-5-21-1111111111-2222222222-3333333333-1105-HYPERV",
+          "hostname": "HV01",
+          "name": "HYPER-V@HV01.CONTOSO.LOCAL",
+          "vmcount": 4
+        }
+      },
+      {
+        "id": "S-1-5-21-1111111111-2222222222-3333333333-1106-11111111-AAAA-4AAA-8AAA-000000000001",
+        "kinds": [
+          "HyperV_VM"
+        ],
+        "properties": {
+          "configversion": "10.0",
+          "environmentid": "S-1-5-21-1111111111-2222222222-3333333333-1106-HYPERV",
+          "generation": 2,
+          "name": "DC01@HV02.CONTOSO.LOCAL",
+          "replicationmode": "none",
+          "securebootenabled": true,
+          "shielded": false,
+          "state": "off",
+          "vmid": "11111111-AAAA-4AAA-8AAA-000000000001",
+          "vmname": "DC01"
+        }
+      },
+      {
+        "id": "S-1-5-21-1111111111-2222222222-3333333333-1106-HYPERV",
+        "kinds": [
+          "HyperV_Host"
+        ],
+        "properties": {
+          "collected": true,
+          "collectionstatus": "partial",
+          "computersid": "S-1-5-21-1111111111-2222222222-3333333333-1106",
+          "environmentid": "S-1-5-21-1111111111-2222222222-3333333333-1106-HYPERV",
+          "hostname": "HV02",
+          "name": "HYPER-V@HV02.CONTOSO.LOCAL",
+          "vmcount": 1
+        }
+      },
+      {
+        "id": "S-1-5-21-1111111111-2222222222-3333333333-1107-HYPERV",
+        "kinds": [
+          "HyperV_Host"
+        ],
+        "properties": {
+          "collected": false,
+          "collectionstatus": "unreachable",
+          "computersid": "S-1-5-21-1111111111-2222222222-3333333333-1107",
+          "environmentid": "S-1-5-21-1111111111-2222222222-3333333333-1107-HYPERV",
+          "name": "HYPER-V@HV03.CONTOSO.LOCAL"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "kind": "HyperV_ControlsVM",
+        "start": {
+          "match_by": "id",
+          "value": "S-1-5-21-1111111111-2222222222-3333333333-1105-HYPERV"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "S-1-5-21-1111111111-2222222222-3333333333-1105-11111111-AAAA-4AAA-8AAA-000000000001"
+        }
+      },
+      {
+        "kind": "HyperV_ControlsVM",
+        "start": {
+          "match_by": "id",
+          "value": "S-1-5-21-1111111111-2222222222-3333333333-1105-HYPERV"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "S-1-5-21-1111111111-2222222222-3333333333-1105-11111111-AAAA-4AAA-8AAA-000000000002"
+        }
+      },
+      {
+        "kind": "HyperV_HostsVM",
+        "start": {
+          "match_by": "id",
+          "value": "S-1-5-21-1111111111-2222222222-3333333333-1105-HYPERV"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "S-1-5-21-1111111111-2222222222-3333333333-1105-11111111-AAAA-4AAA-8AAA-000000000003"
+        }
+      },
+      {
+        "kind": "HyperV_ControlsVM",
+        "start": {
+          "match_by": "id",
+          "value": "S-1-5-21-1111111111-2222222222-3333333333-1105-HYPERV"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "S-1-5-21-1111111111-2222222222-3333333333-1105-11111111-AAAA-4AAA-8AAA-000000000004"
+        }
+      },
+      {
+        "kind": "HyperV_ControlsVM",
+        "start": {
+          "match_by": "id",
+          "value": "S-1-5-21-1111111111-2222222222-3333333333-1106-HYPERV"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "S-1-5-21-1111111111-2222222222-3333333333-1106-11111111-AAAA-4AAA-8AAA-000000000001"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "format_version": 1,
+  "tool_version": "test",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "host": {
+    "target": "192.0.2.10",
+    "name": "HV01",
+    "fqdn": "hv01.contoso.local",
+    "computer_sid": "S-1-5-21-1111111111-2222222222-3333333333-1105",
+    "status": "ok",
+    "vms": [
+      {
+        "id": "11111111-AAAA-4AAA-8AAA-000000000009",
+        "name": "OLD01",
+        "state": "off"
+      }
+    ]
+  }
+}

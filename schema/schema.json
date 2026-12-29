@@ -1,0 +1,119 @@
+{
+  "schema": {
+    "name": "HyperVHound",
+    "display_name": "Hyper-V",
+    "version": "v0.1.0",
+    "namespace": "HyperV"
+  },
+  "node_kinds": [
+    {
+      "name": "HyperV_Host",
+      "display_name": "Hyper-V Host",
+      "description": "The Hyper-V service of one server",
+      "is_display_kind": true,
+      "icon": "server",
+      "color": "#4F9DDE",
+      "info": {
+        "overview": {
+          "title": "Overview",
+          "position": 1,
+          "markdown": {
+            "content": "The Hyper-V service of one server. It is separate from the computer node because a Hyper-V administrator is not always an administrator of the server.\n\n`collectionstatus` tells whether the machines were read. With any value except `ok` some data is missing."
+          }
+        }
+      }
+    },
+    {
+      "name": "HyperV_VM",
+      "display_name": "Hyper-V Virtual Machine",
+      "description": "A virtual machine on a Hyper-V host",
+      "is_display_kind": true,
+      "icon": "desktop",
+      "color": "#9BD1A5",
+      "info": {
+        "overview": {
+          "title": "Overview",
+          "position": 1,
+          "markdown": {
+            "content": "A virtual machine as its host describes it. A property that is absent could not be read.\n\nThe `guest*` properties are reported by the guest itself, so an administrator of the guest can fake them. Copies of a machine can share one `vmid`."
+          }
+        }
+      }
+    }
+  ],
+  "relationship_kinds": [
+    {
+      "name": "HyperV_Runs",
+      "description": "The computer runs this Hyper-V service",
+      "is_traversable": true,
+      "info": {
+        "general": {
+          "title": "General",
+          "position": 1,
+          "markdown": {
+            "content": "An administrator of the computer controls its Hyper-V service."
+          }
+        }
+      }
+    },
+    {
+      "name": "HyperV_ControlsVM",
+      "description": "The host has full control of the virtual machine",
+      "is_traversable": true,
+      "info": {
+        "general": {
+          "title": "General",
+          "position": 1,
+          "markdown": {
+            "content": "Whoever manages the host can read and change the disks of this machine from outside. For a domain controller this includes `NTDS.dit` with the password hashes of the domain."
+          }
+        },
+        "limitations": {
+          "title": "Limitations",
+          "position": 2,
+          "markdown": {
+            "content": "Disk encryption inside the guest makes this harder and is not visible from the host. If the property `shielded` of the machine is absent, its shielding state could not be read."
+          }
+        },
+        "remediation": {
+          "title": "Remediation",
+          "position": 3,
+          "markdown": {
+            "content": "Protect the host at the same level as its most important machine, and review the members of Hyper-V Administrators and of the local Administrators group."
+          }
+        }
+      }
+    },
+    {
+      "name": "HyperV_HostsVM",
+      "description": "The host runs a shielded virtual machine that it cannot read",
+      "is_traversable": false,
+      "info": {
+        "general": {
+          "title": "General",
+          "position": 1,
+          "markdown": {
+            "content": "The machine is shielded: its disks are encrypted and the host administrator has no access to its console. The relationship is not used in pathfinding."
+          }
+        },
+        "limitations": {
+          "title": "Limitations",
+          "position": 2,
+          "markdown": {
+            "content": "If the keys are stored on the host itself and not in Host Guardian Service, the protection is weaker. The collector cannot tell these cases apart."
+          }
+        }
+      }
+    }
+  ],
+  "environments": [
+    {
+      "environment_kind": "HyperV_Host",
+      "source_kind": "HyperV",
+      "principal_kinds": [
+        "HyperV_Host",
+        "HyperV_VM"
+      ]
+    }
+  ]
+}

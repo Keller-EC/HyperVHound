@@ -31,13 +31,23 @@ const (
 )
 
 // Host is a server that was asked for its virtual machines.
+//
+// ComputerSID and FQDN come from the computer object in Active Directory and
+// are empty when the host was not looked up there.
 type Host struct {
-	Target string     `json:"target"`
-	Name   string     `json:"name,omitempty"`
-	Status HostStatus `json:"status"`
-	Error  string     `json:"error,omitempty"`
-	Parts  []Part     `json:"parts,omitempty"`
-	VMs    []VM       `json:"vms,omitempty"`
+	Target      string     `json:"target"`
+	Name        string     `json:"name,omitempty"`
+	FQDN        string     `json:"fqdn,omitempty"`
+	ComputerSID string     `json:"computer_sid,omitempty"`
+	Status      HostStatus `json:"status"`
+	Error       string     `json:"error,omitempty"`
+	Parts       []Part     `json:"parts,omitempty"`
+	VMs         []VM       `json:"vms,omitempty"`
+}
+
+// Collected reports whether the list of machines was read.
+func (h Host) Collected() bool {
+	return h.Status == StatusOK || h.Status == StatusPartial
 }
 
 // PartStatus tells how one query ended.

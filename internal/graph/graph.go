@@ -19,6 +19,7 @@ const (
 	KindHost = "HyperV_Host"
 	KindVM   = "HyperV_VM"
 
+	KindAdminOf    = "HyperV_AdminOf"
 	KindRuns       = "HyperV_Runs"
 	KindControlsVM = "HyperV_ControlsVM"
 	KindHostsVM    = "HyperV_HostsVM"
@@ -106,7 +107,7 @@ func Build(snapshots []model.Snapshot) Result {
 	slices.SortFunc(b.result.HyperV.Graph.Nodes, func(x, y Node) int { return cmp.Compare(x.ID, y.ID) })
 	for _, edges := range [][]Edge{b.result.HyperV.Graph.Edges, b.result.ADLinks.Graph.Edges} {
 		slices.SortFunc(edges, func(x, y Edge) int {
-			return cmp.Or(cmp.Compare(x.Start.Value, y.Start.Value), cmp.Compare(x.End.Value, y.End.Value))
+			return cmp.Or(cmp.Compare(x.Start.Value, y.Start.Value), cmp.Compare(x.End.Value, y.End.Value), cmp.Compare(x.Kind, y.Kind))
 		})
 	}
 	return b.result
@@ -139,6 +140,7 @@ func (b *builder) addHost(id string, h model.Host) {
 	} else {
 		b.warn("%s: the SID of the computer is unknown, the node %s is not linked to Active Directory", h.Target, id)
 	}
+	b.addAdmins(id, h, props)
 	g := &b.result.HyperV.Graph
 	g.Nodes = append(g.Nodes, Node{ID: id, Kinds: []string{KindHost}, Properties: props})
 
@@ -155,6 +157,54 @@ func (b *builder) addHost(id string, h model.Host) {
 			kind = KindHostsVM
 		}
 		g.Edges = append(g.Edges, edge(kind, id, vmID))
+	}
+}
+
+const hyperVAdministrators = "S-1-5-32-578"
+
+// Groups whose SID is the same everywhere. SharpHound puts the domain in
+// front of it to tell the domains apart.
+var wellKnownGroups = map[string]bool{
+	"S-1-1-0":  true, // Everyone
+	"S-1-5-11": true, // Authenticated Users
+}
+
+func (b *builder) addAdmins(id string, h model.Host, props map[string]any) {
+	link := func(sid string) {
+		b.result.ADLinks.Graph.Edges = append(b.result.ADLinks.Graph.Edges, edge(KindAdminOf, sid, id))
+	}
+	domain := strings.ToUpper(h.Domain)
+	if h.DomainController && domain != "" {
+		// A domain controller has no local groups. Its group 578 belongs to
+		// the domain, and SharpHound already collects the members.
+		link(domain + "-" + hyperVAdministrators)
+		return
+	}
+	local := 0
+	seen := map[string]bool{}
+	for _, p := range h.HyperVAdmins {
+		sid := strings.ToUpper(p.SID)
+		switch {
+		case p.Local:
+			local++
+			continue
+		case sid == "":
+			b.warn("%s: no relationship for %s, its SID is unknown", h.Target, p.Name)
+			continue
+		case wellKnownGroups[sid] && domain != "":
+			sid = domain + "-" + sid
+		case !strings.HasPrefix(sid, "S-1-5-21-"):
+			// Service accounts and similar do not exist in AD.
+			b.warn("%s: no relationship for %s, it is not an account of a domain", h.Target, sid)
+			continue
+		}
+		if !seen[sid] {
+			seen[sid] = true
+			link(sid)
+		}
+	}
+	if h.PartOK(model.PartAdmins) {
+		props["localadmincount"] = local
 	}
 }
 

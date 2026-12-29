@@ -58,6 +58,28 @@
         "shielding_requested": false,
         "shielded": false
       }
+    ],
+    "domain": "contoso.local",
+    "parts": [
+      {
+        "name": "admins",
+        "status": "ok"
+      }
+    ],
+    "hyperv_admins": [
+      {
+        "sid": "S-1-5-21-1111111111-2222222222-3333333333-1201"
+      },
+      {
+        "sid": "S-1-5-21-4444444444-5555555555-6666666666-1001",
+        "local": true
+      },
+      {
+        "sid": "S-1-5-11"
+      },
+      {
+        "sid": "S-1-5-80-1-2-3-4-5"
+      }
     ]
   }
 }

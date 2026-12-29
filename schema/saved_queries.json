@@ -1,6 +1,13 @@
 {
   "queries": [
     {
+      "query_key": "HyperV_administrators",
+      "name": "Hyper-V: administrators of hosts and their machines",
+      "description": "Direct members of Hyper-V Administrators and the machines they control.",
+      "category": "Access",
+      "query": "MATCH p=()-[:HyperV_AdminOf]->(:HyperV_Host)-[:HyperV_ControlsVM]->(:HyperV_VM) RETURN p LIMIT 1000"
+    },
+    {
       "query_key": "HyperV_machines_controlled_by_hosts",
       "name": "Hyper-V: machines controlled by their hosts",
       "description": "Every virtual machine that is not shielded, with its host.",

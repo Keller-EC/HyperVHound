@@ -2,7 +2,7 @@
   "schema": {
     "name": "HyperVHound",
     "display_name": "Hyper-V",
-    "version": "v0.1.0",
+    "version": "v0.2.0",
     "namespace": "HyperV"
   },
   "node_kinds": [
@@ -42,6 +42,34 @@
     }
   ],
   "relationship_kinds": [
+    {
+      "name": "HyperV_AdminOf",
+      "description": "Member of the local group Hyper-V Administrators on the host",
+      "is_traversable": true,
+      "info": {
+        "general": {
+          "title": "General",
+          "position": 1,
+          "markdown": {
+            "content": "The principal is a member of the local group Hyper-V Administrators (`S-1-5-32-578`) on the server. Members manage every virtual machine of the host without being administrators of the server."
+          }
+        },
+        "limitations": {
+          "title": "Limitations",
+          "position": 2,
+          "markdown": {
+            "content": "Only direct members of the local group are listed here. If `collectionstatus` of the host is not `ok`, some members may be missing."
+          }
+        },
+        "remediation": {
+          "title": "Remediation",
+          "position": 3,
+          "markdown": {
+            "content": "Treat this group like the local Administrators group of the server and remove members that do not manage virtual machines."
+          }
+        }
+      }
+    },
     {
       "name": "HyperV_Runs",
       "description": "The computer runs this Hyper-V service",

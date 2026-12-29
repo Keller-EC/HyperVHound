@@ -3,6 +3,17 @@
     "nodes": [],
     "edges": [
       {
+        "kind": "HyperV_AdminOf",
+        "start": {
+          "match_by": "id",
+          "value": "CONTOSO.LOCAL-S-1-5-11"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "S-1-5-21-1111111111-2222222222-3333333333-1105-HYPERV"
+        }
+      },
+      {
         "kind": "HyperV_Runs",
         "start": {
           "match_by": "id",
@@ -33,6 +44,17 @@
         "end": {
           "match_by": "id",
           "value": "S-1-5-21-1111111111-2222222222-3333333333-1107-HYPERV"
+        }
+      },
+      {
+        "kind": "HyperV_AdminOf",
+        "start": {
+          "match_by": "id",
+          "value": "S-1-5-21-1111111111-2222222222-3333333333-1201"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "S-1-5-21-1111111111-2222222222-3333333333-1105-HYPERV"
         }
       }
     ]

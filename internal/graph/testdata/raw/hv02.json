@@ -19,6 +19,19 @@
         "secure_boot_enabled": true,
         "shielded": false
       }
+    ],
+    "domain": "contoso.local",
+    "parts": [
+      {
+        "name": "admins",
+        "status": "failed",
+        "error": "port closed"
+      }
+    ],
+    "hyperv_admins": [
+      {
+        "name": "CONTOSO\\HyperV-Operators"
+      }
     ]
   }
 }

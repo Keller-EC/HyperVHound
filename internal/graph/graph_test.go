@@ -61,8 +61,9 @@ func TestBuildMatchesGoldenFiles(t *testing.T) {
 			t.Errorf("%s changed, run go test ./internal/graph -update and check the diff:\n%s", name, got)
 		}
 	}
-	// The older snapshot of HV01, HV04 without a SID, the unknown host.
-	if len(result.Warnings) != 3 {
+	// HV01: an older snapshot and a service account. HV02: an admin without a
+	// SID. HV04: no computer SID. One host that was not identified.
+	if len(result.Warnings) != 5 {
 		t.Errorf("warnings = %q", result.Warnings)
 	}
 }
@@ -155,7 +156,7 @@ func TestSchemaDefinesAllKinds(t *testing.T) {
 		}
 		traversable[k.Name] = *k.IsTraversable
 	}
-	want := map[string]bool{KindRuns: true, KindControlsVM: true, KindHostsVM: false}
+	want := map[string]bool{KindAdminOf: true, KindRuns: true, KindControlsVM: true, KindHostsVM: false}
 	for kind, value := range want {
 		if got, ok := traversable[kind]; !ok || got != value {
 			t.Errorf("%s: traversable = %v, defined = %v", kind, got, ok)
@@ -164,9 +165,40 @@ func TestSchemaDefinesAllKinds(t *testing.T) {
 	if len(traversable) != len(want) {
 		t.Errorf("the schema has kinds that are never created: %v", traversable)
 	}
-	for _, kind := range append(nodes, KindRuns, KindControlsVM, KindHostsVM) {
+	for _, kind := range append(nodes, KindAdminOf, KindRuns, KindControlsVM, KindHostsVM) {
 		if !strings.HasPrefix(kind, s.Schema.Namespace+"_") {
 			t.Errorf("%s is outside the namespace %s", kind, s.Schema.Namespace)
+		}
+	}
+}
+
+func TestAdminRelationships(t *testing.T) {
+	const user = "S-1-5-21-1111111111-2222222222-3333333333-1201"
+	tests := []struct {
+		name string
+		host model.Host
+		want []string
+	}{
+		{"domain account, listed twice", model.Host{Domain: "contoso.local", HyperVAdmins: []model.Principal{{SID: user}, {SID: user}}}, []string{user}},
+		{"local account", model.Host{HyperVAdmins: []model.Principal{{SID: "S-1-5-21-4-5-6-1001", Local: true}}}, nil},
+		{"everyone in a domain", model.Host{Domain: "contoso.local", HyperVAdmins: []model.Principal{{SID: "S-1-1-0"}, {SID: "S-1-5-11"}}},
+			[]string{"CONTOSO.LOCAL-S-1-1-0", "CONTOSO.LOCAL-S-1-5-11"}},
+		{"everyone in a workgroup", model.Host{HyperVAdmins: []model.Principal{{SID: "S-1-1-0"}}}, nil},
+		{"service account", model.Host{Domain: "contoso.local", HyperVAdmins: []model.Principal{{SID: "S-1-5-80-1-2-3-4-5"}}}, nil},
+		{"domain controller", model.Host{Domain: "contoso.local", DomainController: true, HyperVAdmins: []model.Principal{{SID: user}}},
+			[]string{"CONTOSO.LOCAL-S-1-5-32-578"}},
+	}
+	for _, tt := range tests {
+		tt.host.Name, tt.host.Status = "HV01", model.StatusOK
+		var got []string
+		for _, e := range Build([]model.Snapshot{{Host: tt.host}}).ADLinks.Graph.Edges {
+			if e.Kind != KindAdminOf || e.End.Value != "HV01-HYPERV" {
+				t.Errorf("%s: unexpected edge %+v", tt.name, e)
+			}
+			got = append(got, e.Start.Value)
+		}
+		if !slices.Equal(got, tt.want) {
+			t.Errorf("%s: got %v, want %v", tt.name, got, tt.want)
 		}
 	}
 }

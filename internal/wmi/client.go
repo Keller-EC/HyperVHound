@@ -26,11 +26,13 @@ import (
 	"github.com/Keller-EC/HyperVHound/internal/auth"
 )
 
+// A variable for the tests: Windows itself listens on this port.
+var endpointMapperPort = "135"
+
 const (
-	endpointMapperPort = "135"
-	protocolTCP        = 7 // ncacn_ip_tcp
-	rowsPerCall        = 100
-	callTimeout        = 30 * time.Second
+	protocolTCP = 7 // ncacn_ip_tcp
+	rowsPerCall = 100
+	callTimeout = 30 * time.Second
 )
 
 // Client is a WMI session on one host. It is not safe for concurrent use:
@@ -44,17 +46,19 @@ type Client struct {
 	namespaces map[string]iwbemservices.ServicesClient
 }
 
-// Dial logs in to the host and activates its WMI service.
-func Dial(ctx context.Context, host string, creds auth.Credentials, connectTimeout time.Duration) (*Client, error) {
-	address := net.JoinHostPort(host, endpointMapperPort)
-	// go-msrpc uses one timeout for connecting and for reading answers, so a
-	// host that is down is detected with a separate short probe.
-	probe, err := (&net.Dialer{Timeout: connectTimeout}).DialContext(ctx, "tcp", address)
+// Probe checks that the host answers. go-msrpc uses one timeout for connecting
+// and for reading answers, so a dead host is detected here, before the login.
+func Probe(ctx context.Context, host string, timeout time.Duration) error {
+	conn, err := (&net.Dialer{Timeout: timeout}).DialContext(ctx, "tcp", net.JoinHostPort(host, endpointMapperPort))
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrUnreachable, err)
+		return fmt.Errorf("%w: %w", ErrUnreachable, err)
 	}
-	_ = probe.Close()
+	return conn.Close()
+}
 
+// Dial logs in to the host and activates its WMI service.
+func Dial(ctx context.Context, host string, creds auth.Credentials) (*Client, error) {
+	address := net.JoinHostPort(host, endpointMapperPort)
 	secure := []dcerpc.Option{dcerpc.WithSeal(), dcerpc.WithTargetName("host/" + host)}
 	act, version, err := activate(auth.WithDeadline(ctx, creds.SecurityContext()), address, secure)
 	if err != nil {

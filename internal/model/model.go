@@ -28,6 +28,9 @@ const (
 	StatusAuthFailed  HostStatus = "auth_failed"
 	StatusTimeout     HostStatus = "timeout"
 	StatusError       HostStatus = "error"
+	// StatusCanceled is for hosts that were not finished when the user
+	// stopped the program. It says nothing about the host.
+	StatusCanceled HostStatus = "canceled"
 )
 
 // Host is a server that was asked for its virtual machines.

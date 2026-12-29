@@ -8,7 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Keller-EC/HyperVHound/internal/hyperv"
 	"github.com/Keller-EC/HyperVHound/internal/model"
 	"github.com/Keller-EC/HyperVHound/internal/wmi"
 )
@@ -26,6 +25,8 @@ func (f *fakeQuerier) Close(context.Context) error {
 	f.closed = true
 	return nil
 }
+
+func noAdmins(context.Context) ([]model.Principal, error) { return nil, nil }
 
 func TestCollectHostStatus(t *testing.T) {
 	vmms := []wmi.Object{{"Name": "vmms", "DomainRole": uint16(3)}}
@@ -60,12 +61,11 @@ func TestCollectHostStatus(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			client := &fakeQuerier{query: tt.query}
-			noAdmins := func(context.Context, string, hyperv.Querier) ([]model.Principal, error) { return nil, nil }
-			r := Runner{HostTimeout: 100 * time.Millisecond, Admins: noAdmins, Dial: func(context.Context, string) (hyperv.Querier, error) {
+			r := Runner{HostTimeout: 100 * time.Millisecond, Dial: func(context.Context, string) (Session, error) {
 				if tt.dial != nil {
-					return nil, tt.dial
+					return Session{}, tt.dial
 				}
-				return client, nil
+				return Session{Client: client, Admins: noAdmins}, nil
 			}}
 			host := r.CollectHost(context.Background(), "HV01")
 			if host.Status != tt.want || host.Target != "HV01" {
@@ -88,9 +88,10 @@ func TestCollectHostKeepsIncompleteAdmins(t *testing.T) {
 	}}
 	r := Runner{
 		HostTimeout: time.Second,
-		Dial:        func(context.Context, string) (hyperv.Querier, error) { return client, nil },
-		Admins: func(context.Context, string, hyperv.Querier) ([]model.Principal, error) {
-			return []model.Principal{{Name: `CONTOSO\alice`}}, errors.New("no SID")
+		Dial: func(context.Context, string) (Session, error) {
+			return Session{Client: client, Admins: func(context.Context) ([]model.Principal, error) {
+				return []model.Principal{{Name: `CONTOSO\alice`}}, errors.New("no SID")
+			}}, nil
 		},
 	}
 	host := r.CollectHost(context.Background(), "HV01")
@@ -105,10 +106,11 @@ func TestCollectHostSkipsAdminsOfDomainController(t *testing.T) {
 	}}
 	r := Runner{
 		HostTimeout: time.Second,
-		Dial:        func(context.Context, string) (hyperv.Querier, error) { return client, nil },
-		Admins: func(context.Context, string, hyperv.Querier) ([]model.Principal, error) {
-			t.Error("the group of the domain was read")
-			return nil, nil
+		Dial: func(context.Context, string) (Session, error) {
+			return Session{Client: client, Admins: func(context.Context) ([]model.Principal, error) {
+				t.Error("the group of the domain was read")
+				return nil, nil
+			}}, nil
 		},
 	}
 	if host := r.CollectHost(context.Background(), "DC01"); host.Status != model.StatusOK || !host.DomainController {

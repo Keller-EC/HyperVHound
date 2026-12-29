@@ -7,12 +7,15 @@ import (
 	"testing"
 
 	"github.com/Keller-EC/HyperVHound/internal/model"
+	"github.com/Keller-EC/HyperVHound/internal/runner"
 )
 
 func TestCollectRejectsBadArguments(t *testing.T) {
 	tests := map[string][]string{
 		"no target":             {"-u", `CONTOSO\alice`},
-		"two targets":           {"-t", "HV01,HV02", "-u", `CONTOSO\alice`},
+		"bad target":            {"-t", "HV01;HV02", "-u", `CONTOSO\alice`},
+		"missing file":          {"--target-file", "missing.txt", "-u", `CONTOSO\alice`},
+		"no workers":            {"-t", "HV01", "-u", `CONTOSO\alice`, "--workers", "0"},
 		"no user":               {"-t", "HV01"},
 		"no domain":             {"-t", "HV01", "-u", "alice"},
 		"target and discover":   {"-t", "HV01", "--discover", "-u", `CONTOSO\alice`},
@@ -92,16 +95,18 @@ func TestExitCodeOfHost(t *testing.T) {
 }
 
 func TestExitCodeOfSeveralHosts(t *testing.T) {
-	host := func(s model.HostStatus) model.Host { return model.Host{Status: s, Error: "failed"} }
+	host := func(s model.HostStatus) runner.Result {
+		return runner.Result{Host: model.Host{Status: s, Error: "failed"}}
+	}
 	ok, partial, dead := host(model.StatusOK), host(model.StatusPartial), host(model.StatusUnreachable)
 	for name, tt := range map[string]struct {
-		hosts []model.Host
-		want  int
+		results []runner.Result
+		want    int
 	}{
-		"all ok": {[]model.Host{ok, ok}, 0}, "one incomplete": {[]model.Host{ok, partial}, 2},
-		"one dead": {[]model.Host{ok, dead}, 2}, "all dead": {[]model.Host{dead, dead}, 1},
+		"all ok": {[]runner.Result{ok, ok}, 0}, "one incomplete": {[]runner.Result{ok, partial}, 2},
+		"one dead": {[]runner.Result{ok, dead}, 2}, "all dead": {[]runner.Result{dead, dead}, 1},
 	} {
-		if got := ExitCode(hostsError(tt.hosts)); got != tt.want {
+		if got := ExitCode(resultsError(tt.results)); got != tt.want {
 			t.Errorf("%s: got %d, want %d", name, got, tt.want)
 		}
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"sync"
 	"testing"
 	"time"
 )
@@ -92,4 +93,27 @@ func TestIntegrationSearch(t *testing.T) {
 	if addresses, err := c.LookupHost(context.Background(), "dc01"); err != nil || len(addresses) == 0 {
 		t.Errorf("addresses = %v, %v", addresses, err)
 	}
+}
+
+// Workers resolve host names through one connection at the same time.
+func TestIntegrationParallelLookups(t *testing.T) {
+	c, err := openTest(t, SchemeLDAPS, testPassword)
+	if err == nil {
+		err = c.readDomain()
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	for range 20 {
+		wg.Go(func() {
+			if addresses, err := c.LookupHost(context.Background(), "dc01"); err != nil || len(addresses) == 0 {
+				t.Errorf("addresses = %v, %v", addresses, err)
+			}
+			if found, err := c.Computers([]string{"hv01.contoso.local"}, nil); err != nil || len(found) != 1 || found[0].Name != "HV01" {
+				t.Errorf("computers = %v, %v", found, err)
+			}
+		})
+	}
+	wg.Wait()
 }

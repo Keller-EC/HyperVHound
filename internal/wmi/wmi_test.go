@@ -10,8 +10,6 @@ import (
 	"github.com/oiweiwei/go-msrpc/msrpc/erref/hresult"
 	"github.com/oiweiwei/go-msrpc/msrpc/erref/win32"
 	wmierr "github.com/oiweiwei/go-msrpc/msrpc/erref/wmi"
-
-	"github.com/Keller-EC/HyperVHound/internal/auth"
 )
 
 func TestObjectTellsNullFromFalse(t *testing.T) {
@@ -74,10 +72,10 @@ func TestQueryRejectsEverythingButSelect(t *testing.T) {
 	}
 }
 
-func TestDialReportsUnreachableHost(t *testing.T) {
+func TestProbeReportsUnreachableHost(t *testing.T) {
 	// 192.0.2.0/24 is reserved for documentation and never routed.
 	start := time.Now()
-	_, err := Dial(context.Background(), "192.0.2.1", auth.Credentials{Username: `CONTOSO\alice`}, 200*time.Millisecond)
+	err := Probe(context.Background(), "192.0.2.1", 200*time.Millisecond)
 	if !errors.Is(err, ErrUnreachable) {
 		t.Fatalf("got %v, want ErrUnreachable", err)
 	}

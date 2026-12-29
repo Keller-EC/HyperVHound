@@ -26,10 +26,7 @@ const (
 	aliasListMembers       = 0x00000004
 )
 
-const (
-	smbPort     = "445"
-	callTimeout = 30 * time.Second
-)
+const callTimeout = 30 * time.Second
 
 // ReadSAMR reads the group over the SAMR protocol. Member servers offer it only
 // on a named pipe, so TCP port 445 must be open.
@@ -40,7 +37,7 @@ func ReadSAMR(ctx context.Context, host string, creds auth.Credentials, connectT
 		}
 	}()
 
-	probe, err := (&net.Dialer{Timeout: connectTimeout}).DialContext(ctx, "tcp", net.JoinHostPort(host, smbPort))
+	probe, err := (&net.Dialer{Timeout: connectTimeout}).DialContext(ctx, "tcp", net.JoinHostPort(host, "445"))
 	if err != nil {
 		return nil, err
 	}

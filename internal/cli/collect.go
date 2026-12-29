@@ -18,7 +18,6 @@ import (
 
 	"github.com/Keller-EC/HyperVHound/internal/auth"
 	"github.com/Keller-EC/HyperVHound/internal/directory"
-	"github.com/Keller-EC/HyperVHound/internal/hyperv"
 	"github.com/Keller-EC/HyperVHound/internal/localgroup"
 	"github.com/Keller-EC/HyperVHound/internal/model"
 	"github.com/Keller-EC/HyperVHound/internal/output"
@@ -28,7 +27,8 @@ import (
 )
 
 type collectOptions struct {
-	target         string
+	targets        []string
+	targetFile     string
 	discover       bool
 	dc             string
 	ldapScheme     string
@@ -40,14 +40,16 @@ type collectOptions struct {
 	saveRaw        bool
 	connectTimeout time.Duration
 	hostTimeout    time.Duration
+	workers        int
 }
 
 func newCollectCommand(version string) *cobra.Command {
 	var opts collectOptions
 	cmd := &cobra.Command{
-		Use:   "collect {-t HOST | --discover} -u USER",
+		Use:   "collect {-t HOSTS | --target-file FILE | --discover} -u USER",
 		Short: "Read Hyper-V hosts and write files for BloodHound",
 		Example: `  hypervhound collect -t HV01 -d contoso.local -u collector
+  hypervhound collect -t HV01,HV02 --target-file hosts.txt -d contoso.local -u collector
   hypervhound collect --discover -d contoso.local -u collector --dc 192.0.2.11
   hypervhound collect -t 192.0.2.10 -d HV01 -u Administrator --no-ldap`,
 		Args: cobra.NoArgs,
@@ -56,8 +58,9 @@ func newCollectCommand(version string) *cobra.Command {
 		},
 	}
 	flags := cmd.Flags()
-	flags.StringVarP(&opts.target, "target", "t", "", "Hyper-V host, name or IP address")
-	flags.BoolVar(&opts.discover, "discover", false, "find the Hyper-V hosts in Active Directory instead of -t")
+	flags.StringSliceVarP(&opts.targets, "target", "t", nil, "Hyper-V hosts, names or IP addresses separated by commas")
+	flags.StringVar(&opts.targetFile, "target-file", "", "file with one host per line, # starts a comment")
+	flags.BoolVar(&opts.discover, "discover", false, "find the Hyper-V hosts in Active Directory instead of a list")
 	flags.StringVar(&opts.dc, "dc", "", "domain controller, name or IP address (default: from DNS)")
 	flags.StringVar(&opts.ldapScheme, "ldap-scheme", directory.SchemeAuto, "how to connect to it: "+strings.Join(directory.Schemes, ", "))
 	flags.BoolVar(&opts.noLDAP, "no-ldap", false, "do not use Active Directory, the graph will not be linked to it")
@@ -68,25 +71,34 @@ func newCollectCommand(version string) *cobra.Command {
 	flags.BoolVar(&opts.saveRaw, "save-raw", false, "also save the collected data to OUTPUT/raw as JSON for the build command")
 	flags.DurationVar(&opts.connectTimeout, "connect-timeout", 5*time.Second, "time to wait for the host to answer")
 	flags.DurationVar(&opts.hostTimeout, "host-timeout", 2*time.Minute, "time limit for the whole host")
+	flags.IntVar(&opts.workers, "workers", 10, "number of hosts collected at the same time")
 	return cmd
 }
 
 func runCollect(cmd *cobra.Command, opts collectOptions, version string) error {
+	listed := len(opts.targets) > 0 || opts.targetFile != ""
 	switch {
-	case opts.target == "" && !opts.discover:
-		return errors.New("no target: use -t or --discover")
-	case opts.target != "" && opts.discover:
-		return errors.New("-t and --discover exclude each other")
+	case !listed && !opts.discover:
+		return errors.New("no target: use -t, --target-file or --discover")
+	case listed && opts.discover:
+		return errors.New("--discover excludes -t and --target-file")
 	case opts.noLDAP && (opts.discover || opts.dc != ""):
 		return errors.New("--no-ldap excludes --discover and --dc")
 	case !slices.Contains(directory.Schemes, opts.ldapScheme):
 		return fmt.Errorf("--ldap-scheme: unknown value %q", opts.ldapScheme)
 	}
-	if strings.ContainsAny(opts.target, ", ") {
-		return errors.New("only one target is supported")
-	}
 	if opts.connectTimeout <= 0 || opts.hostTimeout <= 0 {
 		return errors.New("timeouts must be positive")
+	}
+	if opts.workers <= 0 {
+		return errors.New("--workers must be positive")
+	}
+	var targets []string
+	if listed {
+		var err error
+		if targets, err = readTargets(opts.targets, opts.targetFile); err != nil {
+			return err
+		}
 	}
 	// Check the name before asking for the password.
 	creds, err := auth.NewCredentials(opts.username, opts.domain, "")
@@ -105,7 +117,7 @@ func runCollect(cmd *cobra.Command, opts collectOptions, version string) error {
 	if !opts.noLDAP {
 		dir, err = connectDirectory(cmd.Context(), opts, creds)
 		if err != nil {
-			hint := "set the domain controller with --dc, or use --no-ldap to collect one host without it"
+			hint := "set the domain controller with --dc, or use --no-ldap to collect hosts without it"
 			if errors.Is(err, directory.ErrLoginFailed) {
 				hint = "check the user name and the password; a local account of the host needs --no-ldap"
 			}
@@ -114,54 +126,121 @@ func runCollect(cmd *cobra.Command, opts collectOptions, version string) error {
 		defer func() { _ = dir.Close() }()
 		_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "connected to the domain %s over %s\n", dir.Domain(), dir.Scheme())
 	}
-	targets := []string{opts.target}
 	if opts.discover {
 		if targets, err = discover(cmd.ErrOrStderr(), dir); err != nil {
 			return err
 		}
 	}
+	c := collector{opts: opts, creds: creds, dir: dir, version: version, out: cmd.OutOrStdout(), log: cmd.ErrOrStderr()}
+	return c.run(cmd.Context(), targets)
+}
 
-	var hosts []model.Host
+type collector struct {
+	opts     collectOptions
+	creds    auth.Credentials
+	dir      *directory.Client // nil with --no-ldap
+	version  string
+	out, log io.Writer
+}
+
+func (c collector) run(ctx context.Context, targets []string) error {
+	// The directory has already checked the password.
+	gate := runner.NewGate(c.dir != nil)
+	r := runner.Runner{
+		HostTimeout: c.opts.hostTimeout,
+		Workers:     c.opts.workers,
+		Dial: func(ctx context.Context, target string) (runner.Session, error) {
+			return c.dial(ctx, target, gate)
+		},
+	}
+
 	var snapshots []model.Snapshot
-	for _, target := range targets {
-		if err := cmd.Context().Err(); err != nil {
-			return err
+	var saveErr error
+	finished := 0
+	results := r.CollectAll(ctx, targets, func(result *runner.Result) {
+		host := &result.Host
+		if c.dir != nil && host.Status != model.StatusCanceled {
+			resolve.Host(c.dir, host)
 		}
-		host := newRunner(opts, creds, dir).CollectHost(cmd.Context(), target)
-		if dir != nil {
-			resolve.Host(dir, &host)
+		finished++
+		if len(targets) > 1 && host.Status != model.StatusCanceled {
+			_, _ = fmt.Fprintf(c.log, "[%d/%d] %s: %s\n", finished, len(targets), host.Target, host.Status)
 		}
-		if err := printHost(cmd.OutOrStdout(), host); err != nil {
-			return err
-		}
-		snapshot := model.Snapshot{
-			FormatVersion: model.FormatVersion,
-			ToolVersion:   version,
-			CollectedAt:   time.Now().UTC().Truncate(time.Second),
-			Host:          host,
-		}
-		hosts = append(hosts, host)
-		if opts.saveRaw {
-			path, err := output.WriteSnapshot(filepath.Join(opts.outputDir, "raw"), snapshot)
-			if err != nil {
-				return err
-			}
-			if _, err := fmt.Fprintln(cmd.OutOrStdout(), "saved", path); err != nil {
-				return err
-			}
-		}
+		snapshot, err := c.save(*host)
+		saveErr = errors.Join(saveErr, err)
 		// A host that is known to the directory but could not be read stays in
-		// the graph with its status, so that the gap is visible.
-		if host.Collected() || host.ComputerSID != "" {
+		// the graph with its status, so that the gap is visible. A canceled
+		// host has no status of its own.
+		if host.Collected() || host.ComputerSID != "" && host.Status != model.StatusCanceled {
 			snapshots = append(snapshots, snapshot)
+		}
+	})
+	for _, result := range results {
+		if err := printHost(c.out, result.Host); err != nil {
+			return err
 		}
 	}
 	if len(snapshots) > 0 {
-		if err := writeGraph(cmd.OutOrStdout(), cmd.ErrOrStderr(), opts.outputDir, snapshots); err != nil {
+		if err := writeGraph(c.out, c.log, c.opts.outputDir, snapshots); err != nil {
 			return err
 		}
 	}
-	return hostsError(hosts)
+	if saveErr != nil {
+		return saveErr
+	}
+	return resultsError(results)
+}
+
+func (c collector) save(host model.Host) (model.Snapshot, error) {
+	snapshot := model.Snapshot{
+		FormatVersion: model.FormatVersion,
+		ToolVersion:   c.version,
+		CollectedAt:   time.Now().UTC().Truncate(time.Second),
+		Host:          host,
+	}
+	if !c.opts.saveRaw || host.Status == model.StatusCanceled {
+		return snapshot, nil
+	}
+	_, err := output.WriteSnapshot(filepath.Join(c.opts.outputDir, "raw"), snapshot)
+	return snapshot, err
+}
+
+// dial is called from several goroutines at once.
+func (c collector) dial(ctx context.Context, target string, gate *runner.Gate) (runner.Session, error) {
+	addresses := []string{target}
+	if c.dir != nil {
+		var err error
+		if addresses, err = c.dir.LookupHost(ctx, target); err != nil {
+			return runner.Session{}, fmt.Errorf("%w: %w", wmi.ErrUnreachable, err)
+		}
+	}
+	var address string
+	var err error
+	for _, address = range addresses {
+		if err = wmi.Probe(ctx, address, c.opts.connectTimeout); err == nil {
+			break
+		}
+	}
+	if err != nil {
+		return runner.Session{}, err
+	}
+	var client *wmi.Client
+	err = gate.Login(ctx, func() (err error) {
+		client, err = wmi.Dial(ctx, address, c.creds)
+		return err
+	})
+	if err != nil {
+		return runner.Session{}, err
+	}
+	return runner.Session{
+		Client: client,
+		Admins: func(ctx context.Context) ([]model.Principal, error) {
+			samr := func(ctx context.Context) ([]model.Principal, error) {
+				return localgroup.ReadSAMR(ctx, address, c.creds, c.opts.connectTimeout)
+			}
+			return localgroup.Read(ctx, samr, client)
+		},
+	}, nil
 }
 
 func connectDirectory(ctx context.Context, opts collectOptions, creds auth.Credentials) (*directory.Client, error) {
@@ -203,43 +282,6 @@ func discover(log io.Writer, dir *directory.Client) ([]string, error) {
 		return nil, errors.New("no Hyper-V hosts found in the directory, use -t")
 	}
 	return targets, nil
-}
-
-func newRunner(opts collectOptions, creds auth.Credentials, dir *directory.Client) runner.Runner {
-	// The address that answered, so that SAMR asks the same host.
-	var address string
-	return runner.Runner{
-		HostTimeout: opts.hostTimeout,
-		Dial: func(ctx context.Context, target string) (hyperv.Querier, error) {
-			addresses := []string{target}
-			if dir != nil {
-				var err error
-				if addresses, err = dir.LookupHost(ctx, target); err != nil {
-					return nil, fmt.Errorf("%w: %w", wmi.ErrUnreachable, err)
-				}
-			}
-			var err error
-			for _, address = range addresses {
-				var client *wmi.Client
-				client, err = wmi.Dial(ctx, address, creds, opts.connectTimeout)
-				if err == nil {
-					return client, nil
-				}
-				// Only a dead address is a reason to try the next one, a
-				// second login could lock the account.
-				if !errors.Is(err, wmi.ErrUnreachable) {
-					break
-				}
-			}
-			return nil, err
-		},
-		Admins: func(ctx context.Context, _ string, client hyperv.Querier) ([]model.Principal, error) {
-			samr := func(ctx context.Context) ([]model.Principal, error) {
-				return localgroup.ReadSAMR(ctx, address, creds, opts.connectTimeout)
-			}
-			return localgroup.Read(ctx, samr, client)
-		},
-	}
 }
 
 func readPassword(in io.Reader, prompt io.Writer, username string) (auth.Secret, error) {
@@ -323,27 +365,29 @@ var hints = map[model.HostStatus]string{
 	model.StatusAuthFailed:  "check the user name and the password; a host that has just started may also reject domain accounts for a few minutes",
 	model.StatusNotHyperV:   "the Hyper-V role is not installed on this host",
 	model.StatusUnreachable: "TCP port 135 and the dynamic RPC ports must be open",
+	model.StatusTimeout:     "the host answers too slowly, give it more time with --host-timeout",
+	model.StatusCanceled:    "the program was stopped before these hosts were finished",
 }
 
-// hostsError is hostError for a list: 1 only if every host failed.
-func hostsError(hosts []model.Host) error {
-	if len(hosts) == 1 {
-		return hostError(hosts[0])
+// resultsError is hostError for a list: 1 only if no host was read.
+func resultsError(results []runner.Result) error {
+	if len(results) == 1 {
+		return hostError(results[0].Host)
 	}
-	failed, incomplete := 0, 0
-	for _, h := range hosts {
-		switch {
-		case !h.Collected():
-			failed++
-		case h.Status != model.StatusOK:
-			incomplete++
+	read, complete := 0, 0
+	for _, r := range results {
+		if r.Host.Collected() {
+			read++
+		}
+		if r.Host.Status == model.StatusOK {
+			complete++
 		}
 	}
-	if failed+incomplete == 0 {
+	if complete == len(results) {
 		return nil
 	}
-	err := &exitError{code: 2, err: fmt.Errorf("of %d hosts %d could not be read and %d are incomplete", len(hosts), failed, incomplete)}
-	if failed == len(hosts) {
+	err := &exitError{code: 2, err: fmt.Errorf("of %d hosts %d could not be read and %d are incomplete", len(results), len(results)-read, read-complete)}
+	if read == 0 {
 		err.code = 1
 	}
 	return err

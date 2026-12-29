@@ -15,6 +15,8 @@ var version = "dev"
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	// The first Ctrl+C lets the program save what it has, the second one kills it.
+	context.AfterFunc(ctx, stop)
 	err := cli.NewRootCommand(version).ExecuteContext(ctx)
 	stop()
 	if err != nil {

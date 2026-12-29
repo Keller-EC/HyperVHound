@@ -154,10 +154,14 @@ func (c collector) run(ctx context.Context, targets []string) error {
 		},
 	}
 
+	report := output.Report{ToolVersion: c.version, Started: time.Now(), Hints: hints}
+	if c.dir != nil {
+		report.Domain = c.dir.Domain()
+	}
 	var snapshots []model.Snapshot
 	var saveErr error
 	finished := 0
-	results := r.CollectAll(ctx, targets, func(result *runner.Result) {
+	report.Results = r.CollectAll(ctx, targets, func(result *runner.Result) {
 		host := &result.Host
 		if c.dir != nil && host.Status != model.StatusCanceled {
 			resolve.Host(c.dir, host)
@@ -175,20 +179,32 @@ func (c collector) run(ctx context.Context, targets []string) error {
 			snapshots = append(snapshots, snapshot)
 		}
 	})
-	for _, result := range results {
-		if err := printHost(c.out, result.Host); err != nil {
+	report.Finished = time.Now()
+
+	if len(targets) == 1 {
+		if err := printHost(c.out, report.Results[0].Host); err != nil {
+			return err
+		}
+	} else if err := report.WriteSummary(c.out); err != nil {
+		return err
+	}
+	if len(snapshots) > 0 {
+		var err error
+		if report.Warnings, err = writeGraph(c.out, c.log, c.opts.outputDir, snapshots); err != nil {
 			return err
 		}
 	}
-	if len(snapshots) > 0 {
-		if err := writeGraph(c.out, c.log, c.opts.outputDir, snapshots); err != nil {
-			return err
-		}
+	path, err := output.WriteReport(c.opts.outputDir, report)
+	if err != nil {
+		return err
+	}
+	if _, err := fmt.Fprintln(c.out, "saved", path); err != nil {
+		return err
 	}
 	if saveErr != nil {
 		return saveErr
 	}
-	return resultsError(results)
+	return resultsError(report.Results)
 }
 
 func (c collector) save(host model.Host) (model.Snapshot, error) {
@@ -386,7 +402,7 @@ func resultsError(results []runner.Result) error {
 	if complete == len(results) {
 		return nil
 	}
-	err := &exitError{code: 2, err: fmt.Errorf("of %d hosts %d could not be read and %d are incomplete", len(results), len(results)-read, read-complete)}
+	err := &exitError{code: 2, err: fmt.Errorf("of %d hosts %d could not be read and %d are incomplete, see the report", len(results), len(results)-read, read-complete)}
 	if read == 0 {
 		err.code = 1
 	}

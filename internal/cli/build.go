@@ -28,7 +28,8 @@ func newBuildCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return writeGraph(cmd.OutOrStdout(), cmd.ErrOrStderr(), outputDir, snapshots)
+			_, err = writeGraph(cmd.OutOrStdout(), cmd.ErrOrStderr(), outputDir, snapshots)
+			return err
 		},
 	}
 	cmd.Flags().StringVar(&rawDir, "from-raw", "", "directory with snapshots made by collect --save-raw")
@@ -59,22 +60,23 @@ visible, but pathfinding does not use them. Needs BloodHound 9.9.0 or newer.`,
 	return cmd
 }
 
-func writeGraph(out, warnings io.Writer, dir string, snapshots []model.Snapshot) error {
+// writeGraph saves the graph and returns the warnings that it printed.
+func writeGraph(out, warnings io.Writer, dir string, snapshots []model.Snapshot) ([]string, error) {
 	result := graph.Build(snapshots)
 	for _, w := range result.Warnings {
 		_, _ = fmt.Fprintln(warnings, "warning:", w)
 	}
 	if len(result.HyperV.Graph.Nodes) == 0 {
-		return errors.New("nothing to put into the graph")
+		return nil, errors.New("nothing to put into the graph")
 	}
 	paths, err := output.WriteGraph(dir, result, time.Now())
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, path := range paths {
 		if _, err := fmt.Fprintln(out, "saved", path); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	return nil
+	return result.Warnings, nil
 }

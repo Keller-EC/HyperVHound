@@ -59,6 +59,7 @@ func WriteSchema(dir string) (string, error) {
 	}
 	return writeArchive(dir, "hypervhound-schema-"+s.Schema.Version+".zip", []file{
 		{"schema.json", schema.Definition},
+		{"pz_rules.json", schema.TierZeroRules},
 		{"saved_queries.json", schema.SavedQueries},
 	})
 }

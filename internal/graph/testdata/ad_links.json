@@ -25,6 +25,35 @@
         }
       },
       {
+        "kind": "HyperV_GuestIs",
+        "start": {
+          "match_by": "id",
+          "value": "S-1-5-21-1111111111-2222222222-3333333333-1105-11111111-AAAA-4AAA-8AAA-000000000001"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "S-1-5-21-1111111111-2222222222-3333333333-1000"
+        },
+        "properties": {
+          "ambiguous": false,
+          "scpconfirmed": true
+        }
+      },
+      {
+        "kind": "HyperV_PossibleGuest",
+        "start": {
+          "match_by": "id",
+          "value": "S-1-5-21-1111111111-2222222222-3333333333-1105-11111111-AAAA-4AAA-8AAA-000000000002"
+        },
+        "end": {
+          "match_by": "id",
+          "value": "S-1-5-21-1111111111-2222222222-3333333333-1110"
+        },
+        "properties": {
+          "scpconfirmed": true
+        }
+      },
+      {
         "kind": "HyperV_Runs",
         "start": {
           "match_by": "id",

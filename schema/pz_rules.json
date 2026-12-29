@@ -1,0 +1,30 @@
+{
+  "pz_rules": [
+    {
+      "key": "HyperV_hosts_of_domain_controllers",
+      "name": "Hyper-V: hosts of domain controllers",
+      "description": "The Hyper-V service that runs a domain controller controls the whole domain.",
+      "enabled": true,
+      "allow_disable": true,
+      "seeds": [
+        {
+          "type": 2,
+          "value": "MATCH (h:HyperV_Host)-[:HyperV_ControlsVM]->(:HyperV_VM)-[:HyperV_GuestIs]->(:Computer)-[:DCFor]->(:Domain) RETURN h"
+        }
+      ]
+    },
+    {
+      "key": "HyperV_servers_of_domain_controllers",
+      "name": "Hyper-V: servers that run domain controllers",
+      "description": "The computer on which a domain controller runs as a virtual machine.",
+      "enabled": true,
+      "allow_disable": true,
+      "seeds": [
+        {
+          "type": 2,
+          "value": "MATCH (c:Computer)-[:HyperV_Runs]->(:HyperV_Host)-[:HyperV_ControlsVM]->(:HyperV_VM)-[:HyperV_GuestIs]->(:Computer)-[:DCFor]->(:Domain) RETURN c"
+        }
+      ]
+    }
+  ]
+}

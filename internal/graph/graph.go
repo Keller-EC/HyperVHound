@@ -4,6 +4,7 @@ package graph
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -23,6 +24,8 @@ const (
 	KindRuns       = "HyperV_Runs"
 	KindControlsVM = "HyperV_ControlsVM"
 	KindHostsVM    = "HyperV_HostsVM"
+	KindGuestIs    = "HyperV_GuestIs"
+	KindPossible   = "HyperV_PossibleGuest"
 )
 
 // Document is one OpenGraph file.
@@ -51,9 +54,10 @@ type Node struct {
 
 // Edge is a directed relationship.
 type Edge struct {
-	Kind  string   `json:"kind"`
-	Start Endpoint `json:"start"`
-	End   Endpoint `json:"end"`
+	Kind       string         `json:"kind"`
+	Start      Endpoint       `json:"start"`
+	End        Endpoint       `json:"end"`
+	Properties map[string]any `json:"properties,omitempty"`
 }
 
 // Endpoint refers to a node by its ID.
@@ -103,6 +107,8 @@ func Build(snapshots []model.Snapshot) Result {
 		seen[id] = true
 		b.addHost(id, s.Host)
 	}
+
+	b.markAmbiguousGuests()
 
 	slices.SortFunc(b.result.HyperV.Graph.Nodes, func(x, y Node) int { return cmp.Compare(x.ID, y.ID) })
 	for _, edges := range [][]Edge{b.result.HyperV.Graph.Edges, b.result.ADLinks.Graph.Edges} {
@@ -157,6 +163,41 @@ func (b *builder) addHost(id string, h model.Host) {
 			kind = KindHostsVM
 		}
 		g.Edges = append(g.Edges, edge(kind, id, vmID))
+		if vm.Computer != nil {
+			b.addGuest(vmID, *vm.Computer)
+		}
+	}
+}
+
+func (b *builder) addGuest(vmID string, computer model.Computer) {
+	kind := KindPossible
+	if computer.ByGuestName {
+		kind = KindGuestIs
+	}
+	e := edge(kind, vmID, strings.ToUpper(computer.SID))
+	e.Properties = map[string]any{"scpconfirmed": computer.GuestRecord}
+	b.result.ADLinks.Graph.Edges = append(b.result.ADLinks.Graph.Edges, e)
+}
+
+// markAmbiguousGuests marks machines that report the name of the same
+// computer. They stay traversable: otherwise anyone could hide the path to a
+// domain controller by giving its name to another machine.
+func (b *builder) markAmbiguousGuests() {
+	machines := map[string][]string{}
+	for _, e := range b.result.ADLinks.Graph.Edges {
+		if e.Kind == KindGuestIs {
+			machines[e.End.Value] = append(machines[e.End.Value], e.Start.Value)
+		}
+	}
+	for _, e := range b.result.ADLinks.Graph.Edges {
+		if e.Kind == KindGuestIs {
+			e.Properties["ambiguous"] = len(machines[e.End.Value]) > 1
+		}
+	}
+	for _, sid := range slices.Sorted(maps.Keys(machines)) {
+		if ids := machines[sid]; len(ids) > 1 {
+			b.warn("%d machines report the name of the computer %s: %s", len(ids), sid, strings.Join(ids, ", "))
+		}
 	}
 }
 

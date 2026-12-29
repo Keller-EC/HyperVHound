@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"flag"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -156,7 +157,7 @@ func TestSchemaDefinesAllKinds(t *testing.T) {
 		}
 		traversable[k.Name] = *k.IsTraversable
 	}
-	want := map[string]bool{KindAdminOf: true, KindRuns: true, KindControlsVM: true, KindHostsVM: false}
+	want := map[string]bool{KindAdminOf: true, KindRuns: true, KindControlsVM: true, KindHostsVM: false, KindGuestIs: true, KindPossible: false}
 	for kind, value := range want {
 		if got, ok := traversable[kind]; !ok || got != value {
 			t.Errorf("%s: traversable = %v, defined = %v", kind, got, ok)
@@ -165,7 +166,7 @@ func TestSchemaDefinesAllKinds(t *testing.T) {
 	if len(traversable) != len(want) {
 		t.Errorf("the schema has kinds that are never created: %v", traversable)
 	}
-	for _, kind := range append(nodes, KindAdminOf, KindRuns, KindControlsVM, KindHostsVM) {
+	for _, kind := range append(nodes, KindAdminOf, KindRuns, KindControlsVM, KindHostsVM, KindGuestIs, KindPossible) {
 		if !strings.HasPrefix(kind, s.Schema.Namespace+"_") {
 			t.Errorf("%s is outside the namespace %s", kind, s.Schema.Namespace)
 		}
@@ -200,5 +201,30 @@ func TestAdminRelationships(t *testing.T) {
 		if !slices.Equal(got, tt.want) {
 			t.Errorf("%s: got %v, want %v", tt.name, got, tt.want)
 		}
+	}
+}
+
+func TestMachinesWithTheSameGuestStayTraversable(t *testing.T) {
+	const dc, fs = "S-1-5-21-1111111111-2222222222-3333333333-1000", "S-1-5-21-1111111111-2222222222-3333333333-1110"
+	machine := func(id, sid string, byGuest bool) model.VM {
+		return model.VM{ID: id, Computer: &model.Computer{SID: sid, ByGuestName: byGuest}}
+	}
+	result := Build([]model.Snapshot{
+		{Host: model.Host{Name: "HV01", Status: model.StatusOK, VMs: []model.VM{machine("A", dc, true), machine("B", fs, true)}}},
+		{Host: model.Host{Name: "HV02", Status: model.StatusOK, VMs: []model.VM{machine("C", dc, true), machine("D", fs, false)}}},
+	})
+	got := map[string]any{}
+	for _, e := range result.ADLinks.Graph.Edges {
+		got[e.Start.Value+" "+e.Kind] = e.Properties["ambiguous"]
+	}
+	want := map[string]any{
+		"HV01-A HyperV_GuestIs": true, "HV02-C HyperV_GuestIs": true,
+		"HV01-B HyperV_GuestIs": false, "HV02-D HyperV_PossibleGuest": nil,
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+	if !slices.ContainsFunc(result.Warnings, func(w string) bool { return strings.Contains(w, dc) }) {
+		t.Errorf("no warning about %s: %q", dc, result.Warnings)
 	}
 }

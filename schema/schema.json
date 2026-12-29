@@ -2,7 +2,7 @@
   "schema": {
     "name": "HyperVHound",
     "display_name": "Hyper-V",
-    "version": "v0.2.0",
+    "version": "v0.3.0",
     "namespace": "HyperV"
   },
   "node_kinds": [
@@ -129,6 +129,48 @@
           "position": 2,
           "markdown": {
             "content": "If the keys are stored on the host itself and not in Host Guardian Service, the protection is weaker. The collector cannot tell these cases apart."
+          }
+        }
+      }
+    },
+    {
+      "name": "HyperV_GuestIs",
+      "description": "The virtual machine is this computer of the domain",
+      "is_traversable": true,
+      "info": {
+        "general": {
+          "title": "General",
+          "position": 1,
+          "markdown": {
+            "content": "The guest reported a DNS name, and exactly one computer in Active Directory has it. Whoever controls the machine from outside controls this computer."
+          }
+        },
+        "limitations": {
+          "title": "Limitations",
+          "position": 2,
+          "markdown": {
+            "content": "The name comes from the guest, so an administrator of the guest can fake it. `scpconfirmed` tells whether the computer registered itself in Active Directory as a Hyper-V guest, which does not prove that it runs on this host. With `ambiguous` several machines report the same computer: check which one is real."
+          }
+        }
+      }
+    },
+    {
+      "name": "HyperV_PossibleGuest",
+      "description": "The name of the virtual machine matches this computer",
+      "is_traversable": false,
+      "info": {
+        "general": {
+          "title": "General",
+          "position": 1,
+          "markdown": {
+            "content": "The guest did not report its name, for example because the machine is off. Only the label that an administrator gave to the machine matches a computer in Active Directory. The relationship is not used in pathfinding."
+          }
+        },
+        "limitations": {
+          "title": "Limitations",
+          "position": 2,
+          "markdown": {
+            "content": "The label can be out of date or belong to a test copy. Collect the host again while the machine is running to get a reliable answer."
           }
         }
       }

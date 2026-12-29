@@ -74,7 +74,7 @@ func TestWriteSchema(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := archiveFiles(t, path); !slices.Equal(got, []string{"schema.json", "saved_queries.json"}) {
+	if got := archiveFiles(t, path); !slices.Equal(got, []string{"schema.json", "pz_rules.json", "saved_queries.json"}) {
 		t.Errorf("files = %v", got)
 	}
 }

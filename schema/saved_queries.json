@@ -1,6 +1,13 @@
 {
   "queries": [
     {
+      "query_key": "HyperV_domain_controllers",
+      "name": "Hyper-V: domain controllers and who controls their hosts",
+      "description": "Domain controllers that run as virtual machines, with the direct members of Hyper-V Administrators on the host. Needs SharpHound data.",
+      "category": "Access",
+      "query": "MATCH p=(h:HyperV_Host)-[:HyperV_ControlsVM]->(:HyperV_VM)-[:HyperV_GuestIs]->(:Computer)-[:DCFor]->(:Domain) OPTIONAL MATCH q=()-[:HyperV_AdminOf]->(h) RETURN p, q LIMIT 1000"
+    },
+    {
       "query_key": "HyperV_administrators",
       "name": "Hyper-V: administrators of hosts and their machines",
       "description": "Direct members of Hyper-V Administrators and the machines they control.",

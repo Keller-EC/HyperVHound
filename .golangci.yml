@@ -1,0 +1,17 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - errorlint
+    - forbidigo
+  settings:
+    forbidigo:
+      forbid:
+        # The collector is read-only: WMI calls that change the host are banned.
+        - pattern: \.(ExecMethod|PutInstance|PutClass|DeleteInstance|DeleteClass)(Async)?$
+          msg: this WMI method can modify the host, use read-only queries
+
+formatters:
+  enable:
+    - gofmt

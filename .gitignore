@@ -15,4 +15,7 @@ coverage.*
 Thumbs.db
 
 *.md
+!/README.md
+!/CHANGELOG.md
+!/reference/*.md
 .env

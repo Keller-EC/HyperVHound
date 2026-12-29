@@ -11,13 +11,16 @@ import (
 
 func TestCollectRejectsBadArguments(t *testing.T) {
 	tests := map[string][]string{
-		"no target":     {"-u", `CONTOSO\alice`},
-		"two targets":   {"-t", "HV01,HV02", "-u", `CONTOSO\alice`},
-		"no user":       {"-t", "HV01"},
-		"no domain":     {"-t", "HV01", "-u", "alice"},
-		"zero timeout":  {"-t", "HV01", "-u", `CONTOSO\alice`, "--host-timeout", "0s"},
-		"empty stdin":   {"-t", "HV01", "-u", `CONTOSO\alice`},
-		"extra operand": {"HV01"},
+		"no target":             {"-u", `CONTOSO\alice`},
+		"two targets":           {"-t", "HV01,HV02", "-u", `CONTOSO\alice`},
+		"no user":               {"-t", "HV01"},
+		"no domain":             {"-t", "HV01", "-u", "alice"},
+		"target and discover":   {"-t", "HV01", "--discover", "-u", `CONTOSO\alice`},
+		"discover without ldap": {"--discover", "--no-ldap", "-u", `CONTOSO\alice`},
+		"unknown scheme":        {"-t", "HV01", "-u", `CONTOSO\alice`, "--ldap-scheme", "http"},
+		"zero timeout":          {"-t", "HV01", "-u", `CONTOSO\alice`, "--host-timeout", "0s"},
+		"empty stdin":           {"-t", "HV01", "-u", `CONTOSO\alice`},
+		"extra operand":         {"HV01"},
 	}
 	for name, args := range tests {
 		cmd := NewRootCommand("dev")
@@ -46,8 +49,9 @@ func TestPrintHost(t *testing.T) {
 		Target: "192.0.2.10", Name: "HV01", Status: model.StatusPartial,
 		Parts: []model.Part{{Name: "machines", Status: model.PartOK}, {Name: "guests", Status: model.PartFailed, Error: "connection reset"}},
 		VMs: []model.VM{
-			{ID: "11111111-AAAA-4AAA-8AAA-000000000001", Name: "DC01", State: "running", Shielded: &no, Guest: &model.Guest{FQDN: "DC01.contoso.local"}},
-			{ID: "11111111-AAAA-4AAA-8AAA-000000000002", Name: "FS01", State: "off"},
+			{ID: "11111111-AAAA-4AAA-8AAA-000000000001", Name: "DC01", State: "running", Shielded: &no, Guest: &model.Guest{FQDN: "DC01.contoso.local"}, Computer: &model.Computer{Name: "DC01", ByGuestName: true}},
+			{ID: "11111111-AAAA-4AAA-8AAA-000000000002", Name: "FS01", State: "off", Computer: &model.Computer{Name: "FS01"}},
+			{ID: "11111111-AAAA-4AAA-8AAA-000000000003", Name: "WEB01", State: "off"},
 		},
 		HyperVAdmins: []model.Principal{
 			{SID: "S-1-5-21-1111111111-2222222222-3333333333-1201"},
@@ -59,11 +63,12 @@ func TestPrintHost(t *testing.T) {
 	if err := printHost(&out, host); err != nil {
 		t.Fatal(err)
 	}
-	want := `192.0.2.10 (HV01): partial, virtual machines: 2
+	want := `192.0.2.10 (HV01): partial, virtual machines: 3
 
-NAME  STATE    SHIELDED  GUEST               ID
-DC01  running  no        DC01.contoso.local  11111111-AAAA-4AAA-8AAA-000000000001
-FS01  off      unknown   unknown             11111111-AAAA-4AAA-8AAA-000000000002
+NAME   STATE    SHIELDED  GUEST               AD COMPUTER  ID
+DC01   running  no        DC01.contoso.local  DC01         11111111-AAAA-4AAA-8AAA-000000000001
+FS01   off      unknown   unknown             maybe FS01   11111111-AAAA-4AAA-8AAA-000000000002
+WEB01  off      unknown   unknown             -            11111111-AAAA-4AAA-8AAA-000000000003
 
 HYPER-V ADMINISTRATORS
 S-1-5-21-1111111111-2222222222-3333333333-1201
@@ -82,6 +87,22 @@ func TestExitCodeOfHost(t *testing.T) {
 	} {
 		if got := ExitCode(hostError(model.Host{Status: status, Error: "failed"})); got != want {
 			t.Errorf("%s: got %d, want %d", status, got, want)
+		}
+	}
+}
+
+func TestExitCodeOfSeveralHosts(t *testing.T) {
+	host := func(s model.HostStatus) model.Host { return model.Host{Status: s, Error: "failed"} }
+	ok, partial, dead := host(model.StatusOK), host(model.StatusPartial), host(model.StatusUnreachable)
+	for name, tt := range map[string]struct {
+		hosts []model.Host
+		want  int
+	}{
+		"all ok": {[]model.Host{ok, ok}, 0}, "one incomplete": {[]model.Host{ok, partial}, 2},
+		"one dead": {[]model.Host{ok, dead}, 2}, "all dead": {[]model.Host{dead, dead}, 1},
+	} {
+		if got := ExitCode(hostsError(tt.hosts)); got != tt.want {
+			t.Errorf("%s: got %d, want %d", name, got, tt.want)
 		}
 	}
 }

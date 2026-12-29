@@ -72,6 +72,28 @@ func (h Host) PartOK(name string) bool {
 	return false
 }
 
+// SetPart replaces the part with the same name.
+func (h *Host) SetPart(part Part) {
+	for i := range h.Parts {
+		if h.Parts[i].Name == part.Name {
+			h.Parts[i] = part
+		}
+	}
+}
+
+// UpdateStatus sets the status of a collected host from its parts.
+func (h *Host) UpdateStatus() {
+	if !h.Collected() {
+		return
+	}
+	h.Status = StatusOK
+	for _, p := range h.Parts {
+		if p.Status == PartFailed {
+			h.Status = StatusPartial
+		}
+	}
+}
+
 // Collected reports whether the list of machines was read.
 func (h Host) Collected() bool {
 	return h.Status == StatusOK || h.Status == StatusPartial
@@ -111,6 +133,20 @@ type VM struct {
 	ShieldingRequested *bool  `json:"shielding_requested,omitempty"`
 	Shielded           *bool  `json:"shielded,omitempty"`
 	Guest              *Guest `json:"guest,omitempty"`
+	// Computer is the account in Active Directory that belongs to the guest.
+	Computer *Computer `json:"computer,omitempty"`
+}
+
+// Computer is a computer account that was found for a machine.
+type Computer struct {
+	SID  string `json:"sid"`
+	Name string `json:"name"`
+	// ByGuestName is true if the guest reported the name of this computer,
+	// and false if only the name of the machine matches.
+	ByGuestName bool `json:"by_guest_name"`
+	// GuestRecord is true if the computer registered itself in the directory
+	// as a Hyper-V guest.
+	GuestRecord bool `json:"guest_record"`
 }
 
 // Guest is what the operating system inside the VM says about itself. The

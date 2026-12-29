@@ -55,11 +55,7 @@ func (r Runner) CollectHost(ctx context.Context, target string) model.Host {
 	}
 
 	host.Status = model.StatusOK
-	for _, p := range host.Parts {
-		if p.Status == model.PartFailed {
-			host.Status = model.StatusPartial
-		}
-	}
+	host.UpdateStatus()
 	return host
 }
 

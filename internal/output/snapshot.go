@@ -61,3 +61,34 @@ func fileName(target string) string {
 		return '_'
 	}, target) + ".json"
 }
+
+// ReadSnapshots loads all snapshots of a directory.
+func ReadSnapshots(dir string) ([]model.Snapshot, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, fmt.Errorf("read snapshots: %w", err)
+	}
+	var snapshots []model.Snapshot
+	for _, e := range entries {
+		if e.IsDir() || filepath.Ext(e.Name()) != ".json" {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		if err != nil {
+			return nil, fmt.Errorf("read snapshot: %w", err)
+		}
+		var s model.Snapshot
+		if err := json.Unmarshal(data, &s); err != nil {
+			return nil, fmt.Errorf("read snapshot %s: %w", e.Name(), err)
+		}
+		if s.FormatVersion != model.FormatVersion {
+			return nil, fmt.Errorf("snapshot %s has format version %d, this program reads version %d",
+				e.Name(), s.FormatVersion, model.FormatVersion)
+		}
+		snapshots = append(snapshots, s)
+	}
+	if len(snapshots) == 0 {
+		return nil, fmt.Errorf("no snapshots in %s", dir)
+	}
+	return snapshots, nil
+}

@@ -38,7 +38,7 @@ func newCollectCommand(version string) *cobra.Command {
 	var opts collectOptions
 	cmd := &cobra.Command{
 		Use:   "collect -t HOST -u USER",
-		Short: "Read the virtual machines of a Hyper-V host",
+		Short: "Read the virtual machines of a Hyper-V host and write files for BloodHound",
 		Example: `  hypervhound collect -t HV01 -d contoso.local -u collector
   hypervhound collect -t 192.0.2.10 -u 'CONTOSO\collector' --save-raw -o out`,
 		Args: cobra.NoArgs,
@@ -52,7 +52,7 @@ func newCollectCommand(version string) *cobra.Command {
 	flags.StringVarP(&opts.domain, "domain", "d", "", "domain of the account, or the host name for a local one")
 	flags.StringVarP(&opts.password, "password", "p", "", "password, visible in the process list; asked for or read from stdin when omitted")
 	flags.StringVarP(&opts.outputDir, "output", "o", "out", "output directory")
-	flags.BoolVar(&opts.saveRaw, "save-raw", false, "save the collected data to OUTPUT/raw as JSON")
+	flags.BoolVar(&opts.saveRaw, "save-raw", false, "also save the collected data to OUTPUT/raw as JSON for the build command")
 	flags.DurationVar(&opts.connectTimeout, "connect-timeout", 5*time.Second, "time to wait for the host to answer")
 	flags.DurationVar(&opts.hostTimeout, "host-timeout", 2*time.Minute, "time limit for the whole host")
 	return cmd
@@ -97,17 +97,23 @@ func runCollect(cmd *cobra.Command, opts collectOptions, version string) error {
 	if err := printHost(cmd.OutOrStdout(), host); err != nil {
 		return err
 	}
+	snapshot := model.Snapshot{
+		FormatVersion: model.FormatVersion,
+		ToolVersion:   version,
+		CollectedAt:   time.Now().UTC().Truncate(time.Second),
+		Host:          host,
+	}
 	if opts.saveRaw {
-		path, err := output.WriteSnapshot(filepath.Join(opts.outputDir, "raw"), model.Snapshot{
-			FormatVersion: model.FormatVersion,
-			ToolVersion:   version,
-			CollectedAt:   time.Now().UTC().Truncate(time.Second),
-			Host:          host,
-		})
+		path, err := output.WriteSnapshot(filepath.Join(opts.outputDir, "raw"), snapshot)
 		if err != nil {
 			return err
 		}
 		if _, err := fmt.Fprintln(cmd.OutOrStdout(), "saved", path); err != nil {
+			return err
+		}
+	}
+	if host.Collected() {
+		if err := writeGraph(cmd.OutOrStdout(), cmd.ErrOrStderr(), opts.outputDir, []model.Snapshot{snapshot}); err != nil {
 			return err
 		}
 	}
@@ -137,7 +143,7 @@ func printHost(w io.Writer, host model.Host) error {
 		title = fmt.Sprintf("%s (%s)", host.Target, host.Name)
 	}
 	table := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-	if host.Status == model.StatusOK || host.Status == model.StatusPartial {
+	if host.Collected() {
 		_, _ = fmt.Fprintf(table, "%s: %s, virtual machines: %d\n", title, host.Status, len(host.VMs))
 	} else {
 		_, _ = fmt.Fprintf(table, "%s: %s\n", title, host.Status)

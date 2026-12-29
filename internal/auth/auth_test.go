@@ -31,6 +31,16 @@ func TestNewCredentials(t *testing.T) {
 	}
 }
 
+func TestDNSDomain(t *testing.T) {
+	for user, want := range map[string]string{
+		`contoso.local\alice`: "contoso.local", "alice@contoso.local": "contoso.local", `CONTOSO\alice`: "", "alice": "",
+	} {
+		if got := (Credentials{Username: user}).DNSDomain(); got != want {
+			t.Errorf("%s: got %q, want %q", user, got, want)
+		}
+	}
+}
+
 func TestSecretIsNeverPrinted(t *testing.T) {
 	c := Credentials{Username: `CONTOSO\alice`, Password: "hunter2"}
 	var out bytes.Buffer

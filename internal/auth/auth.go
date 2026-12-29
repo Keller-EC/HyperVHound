@@ -46,6 +46,19 @@ func NewCredentials(username, domain string, password Secret) (Credentials, erro
 	return Credentials{Username: username, Password: password}, nil
 }
 
+// DNSDomain returns the domain of the account if it is a DNS name. A short
+// name like CONTOSO cannot be used to find a domain controller.
+func (c Credentials) DNSDomain() string {
+	domain, _, ok := strings.Cut(c.Username, `\`)
+	if !ok {
+		_, domain, _ = strings.Cut(c.Username, "@")
+	}
+	if !strings.Contains(domain, ".") {
+		return ""
+	}
+	return domain
+}
+
 // SMBOption makes RPC over named pipes log in to SMB with this account.
 func (c Credentials) SMBOption() dcerpc.Option {
 	return dcerpc.WithSMBDialer(smb2.NewDialer(smb2.WithSign(), smb2.WithSecurity(c.options()...)))

@@ -1,0 +1,77 @@
+package cli
+
+import (
+	"bytes"
+	"io"
+	"strings"
+	"testing"
+
+	"github.com/Keller-EC/HyperVHound/internal/model"
+)
+
+func TestCollectRejectsBadArguments(t *testing.T) {
+	tests := map[string][]string{
+		"no target":     {"-u", `CONTOSO\alice`},
+		"two targets":   {"-t", "HV01,HV02", "-u", `CONTOSO\alice`},
+		"no user":       {"-t", "HV01"},
+		"no domain":     {"-t", "HV01", "-u", "alice"},
+		"zero timeout":  {"-t", "HV01", "-u", `CONTOSO\alice`, "--host-timeout", "0s"},
+		"empty stdin":   {"-t", "HV01", "-u", `CONTOSO\alice`},
+		"extra operand": {"HV01"},
+	}
+	for name, args := range tests {
+		cmd := NewRootCommand("dev")
+		cmd.SetIn(strings.NewReader(""))
+		cmd.SetOut(io.Discard)
+		cmd.SetErr(io.Discard)
+		cmd.SetArgs(append([]string{"collect"}, args...))
+		if err := cmd.Execute(); ExitCode(err) != 1 {
+			t.Errorf("%s: got %v", name, err)
+		}
+	}
+}
+
+func TestReadPasswordFromPipe(t *testing.T) {
+	for in, want := range map[string]string{"secret\n": "secret", "secret\r\n": "secret", " pass word ": " pass word "} {
+		got, err := readPassword(strings.NewReader(in), io.Discard, "alice")
+		if err != nil || string(got) != want {
+			t.Errorf("%q: got %q, %v", in, string(got), err)
+		}
+	}
+}
+
+func TestPrintHost(t *testing.T) {
+	no := false
+	host := model.Host{
+		Target: "192.0.2.10", Name: "HV01", Status: model.StatusPartial,
+		Parts: []model.Part{{Name: "machines", Status: model.PartOK}, {Name: "guests", Status: model.PartFailed, Error: "connection reset"}},
+		VMs: []model.VM{
+			{ID: "11111111-AAAA-4AAA-8AAA-000000000001", Name: "DC01", State: "running", Shielded: &no, Guest: &model.Guest{FQDN: "DC01.contoso.local"}},
+			{ID: "11111111-AAAA-4AAA-8AAA-000000000002", Name: "FS01", State: "off"},
+		},
+	}
+	var out bytes.Buffer
+	if err := printHost(&out, host); err != nil {
+		t.Fatal(err)
+	}
+	want := `192.0.2.10 (HV01): partial, virtual machines: 2
+
+NAME  STATE    SHIELDED  GUEST               ID
+DC01  running  no        DC01.contoso.local  11111111-AAAA-4AAA-8AAA-000000000001
+FS01  off      unknown   unknown             11111111-AAAA-4AAA-8AAA-000000000002
+warning: guests: failed: connection reset
+`
+	if out.String() != want {
+		t.Errorf("got:\n%s", out.String())
+	}
+}
+
+func TestExitCodeOfHost(t *testing.T) {
+	for status, want := range map[model.HostStatus]int{
+		model.StatusOK: 0, model.StatusPartial: 2, model.StatusNoRights: 1, model.StatusError: 1,
+	} {
+		if got := ExitCode(hostError(model.Host{Status: status, Error: "failed"})); got != want {
+			t.Errorf("%s: got %d, want %d", status, got, want)
+		}
+	}
+}

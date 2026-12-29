@@ -7,6 +7,7 @@ toolchain go1.27.5
 require (
 	github.com/oiweiwei/go-msrpc v1.6.7
 	github.com/spf13/cobra v1.10.2
+	golang.org/x/term v0.49.0
 )
 
 require (

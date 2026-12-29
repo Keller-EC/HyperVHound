@@ -4,6 +4,10 @@ go 1.26.0
 
 toolchain go1.27.5
 
+// Samba creates certificates with negative serial numbers, and Go refuses to
+// read them. The LDAP client does not verify certificates anyway.
+godebug x509negativeserial=1
+
 require (
 	github.com/go-ldap/ldap/v3 v3.4.15
 	github.com/oiweiwei/go-msrpc v1.6.7

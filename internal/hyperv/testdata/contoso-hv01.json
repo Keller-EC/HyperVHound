@@ -1,0 +1,33 @@
+{
+  "Msvm_VirtualSystemManagementService": [{"Name": "vmms"}],
+  "Msvm_ComputerSystem": [
+    {"Name": "HV01", "ElementName": "HV01", "EnabledState": 2, "ReplicationMode": null},
+    {"Name": "11111111-AAAA-4AAA-8AAA-000000000001", "ElementName": "DC01", "EnabledState": 2, "ReplicationMode": 0},
+    {"Name": "11111111-AAAA-4AAA-8AAA-000000000002", "ElementName": "FS01", "EnabledState": 3, "ReplicationMode": 2},
+    {"Name": "11111111-AAAA-4AAA-8AAA-000000000003", "ElementName": "SQL01", "EnabledState": 2, "ReplicationMode": 0}
+  ],
+  "Msvm_VirtualSystemSettingData": [
+    {"VirtualSystemIdentifier": "11111111-AAAA-4AAA-8AAA-000000000001", "VirtualSystemSubType": "Microsoft:Hyper-V:SubType:2", "Version": "10.0", "SecureBootEnabled": true},
+    {"VirtualSystemIdentifier": "11111111-AAAA-4AAA-8AAA-000000000002", "VirtualSystemSubType": "Microsoft:Hyper-V:SubType:1", "Version": "5.0", "SecureBootEnabled": null},
+    {"VirtualSystemIdentifier": "11111111-AAAA-4AAA-8AAA-000000000003", "VirtualSystemSubType": "Microsoft:Hyper-V:SubType:2", "Version": "10.0", "SecureBootEnabled": true}
+  ],
+  "Msvm_SecuritySettingData": [
+    {"InstanceID": "Microsoft:11111111-AAAA-4AAA-8AAA-000000000001\\22222222-BBBB-4BBB-8BBB-000000000001", "TpmEnabled": false, "ShieldingRequested": false},
+    {"InstanceID": "Microsoft:33333333-CCCC-4CCC-8CCC-000000000001\\22222222-BBBB-4BBB-8BBB-000000000001", "TpmEnabled": true, "ShieldingRequested": true},
+    {"InstanceID": "Microsoft:11111111-AAAA-4AAA-8AAA-000000000003\\22222222-BBBB-4BBB-8BBB-000000000003", "TpmEnabled": true, "ShieldingRequested": true}
+  ],
+  "Msvm_SecurityElement": [
+    {"SystemName": "11111111-AAAA-4AAA-8AAA-000000000001", "Shielded": false},
+    {"SystemName": "11111111-AAAA-4AAA-8AAA-000000000003", "Shielded": true}
+  ],
+  "Msvm_KvpExchangeComponent": [
+    {"SystemName": "11111111-AAAA-4AAA-8AAA-000000000001", "GuestIntrinsicExchangeItems": [
+      "<INSTANCE CLASSNAME=\"Msvm_KvpExchangeDataItem\"><PROPERTY NAME=\"Caption\" TYPE=\"string\"></PROPERTY><PROPERTY NAME=\"Data\" TYPE=\"string\"><VALUE>DC01.contoso.local</VALUE></PROPERTY><PROPERTY NAME=\"Name\" TYPE=\"string\"><VALUE>FullyQualifiedDomainName</VALUE></PROPERTY><PROPERTY NAME=\"Source\" TYPE=\"uint16\"><VALUE>2</VALUE></PROPERTY></INSTANCE>",
+      "<INSTANCE CLASSNAME=\"Msvm_KvpExchangeDataItem\"><PROPERTY NAME=\"Data\" TYPE=\"string\"><VALUE>Windows Server 2022 Standard</VALUE></PROPERTY><PROPERTY NAME=\"Name\" TYPE=\"string\"><VALUE>OSName</VALUE></PROPERTY></INSTANCE>",
+      "<INSTANCE CLASSNAME=\"Msvm_KvpExchangeDataItem\"><PROPERTY NAME=\"Data\" TYPE=\"string\"><VALUE>10.0.20348</VALUE></PROPERTY><PROPERTY NAME=\"Name\" TYPE=\"string\"><VALUE>OSVersion</VALUE></PROPERTY></INSTANCE>",
+      "<INSTANCE CLASSNAME=\"Msvm_KvpExchangeDataItem\"><PROPERTY NAME=\"Data\" TYPE=\"string\"><VALUE></VALUE></PROPERTY><PROPERTY NAME=\"Name\" TYPE=\"string\"><VALUE>CSDVersion</VALUE></PROPERTY></INSTANCE>"
+    ]},
+    {"SystemName": "11111111-AAAA-4AAA-8AAA-000000000002", "GuestIntrinsicExchangeItems": []},
+    {"SystemName": "11111111-AAAA-4AAA-8AAA-000000000003", "GuestIntrinsicExchangeItems": null}
+  ]
+}

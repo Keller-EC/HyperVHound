@@ -1,0 +1,36 @@
+{
+  "data": [
+    {
+      "ObjectIdentifier": "S-1-5-21-1111111111-2222222222-3333333333-1103",
+      "Properties": {
+        "name": "ALICE@CONTOSO.LOCAL",
+        "domain": "CONTOSO.LOCAL",
+        "domainsid": "S-1-5-21-1111111111-2222222222-3333333333",
+        "distinguishedname": "CN=ALICE,CN=USERS,DC=CONTOSO,DC=LOCAL"
+      },
+      "Aces": [],
+      "IsDeleted": false,
+      "IsACLProtected": false,
+      "PrimaryGroupSID": "S-1-5-21-1111111111-2222222222-3333333333-513"
+    },
+    {
+      "ObjectIdentifier": "S-1-5-21-1111111111-2222222222-3333333333-1104",
+      "Properties": {
+        "name": "BOB@CONTOSO.LOCAL",
+        "domain": "CONTOSO.LOCAL",
+        "domainsid": "S-1-5-21-1111111111-2222222222-3333333333",
+        "distinguishedname": "CN=BOB,CN=USERS,DC=CONTOSO,DC=LOCAL"
+      },
+      "Aces": [],
+      "IsDeleted": false,
+      "IsACLProtected": false,
+      "PrimaryGroupSID": "S-1-5-21-1111111111-2222222222-3333333333-513"
+    }
+  ],
+  "meta": {
+    "methods": 0,
+    "type": "users",
+    "count": 2,
+    "version": 6
+  }
+}

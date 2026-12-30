@@ -1,0 +1,25 @@
+{
+  "data": [
+    {
+      "ObjectIdentifier": "S-1-5-21-1111111111-2222222222-3333333333",
+      "Properties": {
+        "name": "CONTOSO.LOCAL",
+        "domain": "CONTOSO.LOCAL",
+        "domainsid": "S-1-5-21-1111111111-2222222222-3333333333",
+        "distinguishedname": "DC=CONTOSO,DC=LOCAL"
+      },
+      "Aces": [],
+      "IsDeleted": false,
+      "IsACLProtected": false,
+      "Trusts": [],
+      "ChildObjects": [],
+      "Links": []
+    }
+  ],
+  "meta": {
+    "methods": 0,
+    "type": "domains",
+    "count": 1,
+    "version": 6
+  }
+}

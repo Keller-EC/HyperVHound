@@ -1,0 +1,67 @@
+{
+  "data": [
+    {
+      "ObjectIdentifier": "S-1-5-21-1111111111-2222222222-3333333333-1201",
+      "Properties": {
+        "name": "HYPERV-OPERATORS@CONTOSO.LOCAL",
+        "domain": "CONTOSO.LOCAL",
+        "domainsid": "S-1-5-21-1111111111-2222222222-3333333333",
+        "distinguishedname": "CN=HYPERV-OPERATORS,CN=USERS,DC=CONTOSO,DC=LOCAL"
+      },
+      "Aces": [],
+      "IsDeleted": false,
+      "IsACLProtected": false,
+      "Members": [
+        {
+          "ObjectIdentifier": "S-1-5-21-1111111111-2222222222-3333333333-1103",
+          "ObjectType": "User"
+        }
+      ]
+    },
+    {
+      "ObjectIdentifier": "S-1-5-21-1111111111-2222222222-3333333333-513",
+      "Properties": {
+        "name": "DOMAIN USERS@CONTOSO.LOCAL",
+        "domain": "CONTOSO.LOCAL",
+        "domainsid": "S-1-5-21-1111111111-2222222222-3333333333",
+        "distinguishedname": "CN=DOMAIN USERS,CN=USERS,DC=CONTOSO,DC=LOCAL"
+      },
+      "Aces": [],
+      "IsDeleted": false,
+      "IsACLProtected": false,
+      "Members": []
+    },
+    {
+      "ObjectIdentifier": "S-1-5-21-1111111111-2222222222-3333333333-515",
+      "Properties": {
+        "name": "DOMAIN COMPUTERS@CONTOSO.LOCAL",
+        "domain": "CONTOSO.LOCAL",
+        "domainsid": "S-1-5-21-1111111111-2222222222-3333333333",
+        "distinguishedname": "CN=DOMAIN COMPUTERS,CN=USERS,DC=CONTOSO,DC=LOCAL"
+      },
+      "Aces": [],
+      "IsDeleted": false,
+      "IsACLProtected": false,
+      "Members": []
+    },
+    {
+      "ObjectIdentifier": "S-1-5-21-1111111111-2222222222-3333333333-516",
+      "Properties": {
+        "name": "DOMAIN CONTROLLERS@CONTOSO.LOCAL",
+        "domain": "CONTOSO.LOCAL",
+        "domainsid": "S-1-5-21-1111111111-2222222222-3333333333",
+        "distinguishedname": "CN=DOMAIN CONTROLLERS,CN=USERS,DC=CONTOSO,DC=LOCAL"
+      },
+      "Aces": [],
+      "IsDeleted": false,
+      "IsACLProtected": false,
+      "Members": []
+    }
+  ],
+  "meta": {
+    "methods": 0,
+    "type": "groups",
+    "count": 4,
+    "version": 6
+  }
+}

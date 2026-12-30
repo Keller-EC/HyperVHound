@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"runtime/debug"
 
 	"github.com/Keller-EC/HyperVHound/internal/cli"
 )
@@ -17,6 +18,9 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	// The first Ctrl+C lets the program save what it has, the second one kills it.
 	context.AfterFunc(ctx, stop)
+	if info, ok := debug.ReadBuildInfo(); ok && version == "dev" && info.Main.Version != "" && info.Main.Version != "(devel)" {
+		version = info.Main.Version // "go install" sets no version
+	}
 	err := cli.NewRootCommand(version).ExecuteContext(ctx)
 	stop()
 	if err != nil {

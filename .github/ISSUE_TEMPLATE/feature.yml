@@ -1,0 +1,16 @@
+name: Idea
+description: A new relationship, option or data source
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is missing
+      description: Which question can you not answer with the current graph?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Idea
+      description: For new data, name the WMI class or LDAP attribute if you know it.

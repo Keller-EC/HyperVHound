@@ -18,6 +18,7 @@ import (
 
 	"github.com/Keller-EC/HyperVHound/internal/auth"
 	"github.com/Keller-EC/HyperVHound/internal/directory"
+	"github.com/Keller-EC/HyperVHound/internal/hyperv"
 	"github.com/Keller-EC/HyperVHound/internal/localgroup"
 	"github.com/Keller-EC/HyperVHound/internal/model"
 	"github.com/Keller-EC/HyperVHound/internal/output"
@@ -38,6 +39,7 @@ type collectOptions struct {
 	password       string
 	outputDir      string
 	saveRaw        bool
+	notes          bool
 	connectTimeout time.Duration
 	hostTimeout    time.Duration
 	workers        int
@@ -69,6 +71,7 @@ func newCollectCommand(version string) *cobra.Command {
 	flags.StringVarP(&opts.password, "password", "p", "", "password, visible in the process list; asked for or read from stdin when omitted")
 	flags.StringVarP(&opts.outputDir, "output", "o", "out", "output directory")
 	flags.BoolVar(&opts.saveRaw, "save-raw", false, "also save the collected data to OUTPUT/raw as JSON for the build command")
+	flags.BoolVar(&opts.notes, "notes", false, "also read the notes of the machines, they may contain passwords")
 	flags.DurationVar(&opts.connectTimeout, "connect-timeout", 5*time.Second, "time to wait for the host to answer")
 	flags.DurationVar(&opts.hostTimeout, "host-timeout", 2*time.Minute, "time limit for the whole host")
 	flags.IntVar(&opts.workers, "workers", 10, "number of hosts collected at the same time")
@@ -149,6 +152,7 @@ func (c collector) run(ctx context.Context, targets []string) error {
 	r := runner.Runner{
 		HostTimeout: c.opts.hostTimeout,
 		Workers:     c.opts.workers,
+		Options:     hyperv.Options{Notes: c.opts.notes},
 		Dial: func(ctx context.Context, target string) (runner.Session, error) {
 			return c.dial(ctx, target, gate)
 		},

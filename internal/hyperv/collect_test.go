@@ -62,7 +62,7 @@ func loadHost(t *testing.T) *fakeHost {
 func ptr[T any](v T) *T { return &v }
 
 func TestCollect(t *testing.T) {
-	inv, err := Collect(context.Background(), loadHost(t))
+	inv, err := Collect(context.Background(), loadHost(t), Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,23 +102,23 @@ func TestCollectTellsNoRightsFromNoMachines(t *testing.T) {
 	hostRow := wmi.Object{"Name": "HV01", "EnabledState": uint16(2)}
 
 	noRights := &fakeHost{rows: map[string][]wmi.Object{"Msvm_ComputerSystem": {hostRow}}}
-	if _, err := Collect(context.Background(), noRights); !errors.Is(err, ErrNoRights) {
+	if _, err := Collect(context.Background(), noRights, Options{}); !errors.Is(err, ErrNoRights) {
 		t.Errorf("got %v, want ErrNoRights", err)
 	}
 
 	stopped := &fakeHost{rows: map[string][]wmi.Object{"Win32_Service": {{"State": "Stopped"}}}}
-	if _, err := Collect(context.Background(), stopped); !errors.Is(err, ErrServiceStopped) {
+	if _, err := Collect(context.Background(), stopped, Options{}); !errors.Is(err, ErrServiceStopped) {
 		t.Errorf("got %v, want ErrServiceStopped", err)
 	}
 	running := &fakeHost{rows: map[string][]wmi.Object{"Win32_Service": {{"State": "Running"}}}}
-	if _, err := Collect(context.Background(), running); !errors.Is(err, ErrNoRights) {
+	if _, err := Collect(context.Background(), running, Options{}); !errors.Is(err, ErrNoRights) {
 		t.Errorf("got %v, want ErrNoRights", err)
 	}
 	empty := &fakeHost{rows: map[string][]wmi.Object{
 		"Msvm_VirtualSystemManagementService": {{"Name": "vmms"}},
 		"Msvm_ComputerSystem":                 {hostRow},
 	}}
-	inv, err := Collect(context.Background(), empty)
+	inv, err := Collect(context.Background(), empty, Options{})
 	if err != nil || len(inv.VMs) != 0 || inv.HostName != "HV01" {
 		t.Errorf("got %+v, %v", inv, err)
 	}
@@ -129,7 +129,7 @@ func TestCollectKeepsMachinesWhenPartsFail(t *testing.T) {
 	host.errors["Msvm_SecurityElement"] = errors.New("connection reset")
 	host.errors["Msvm_SecuritySettingData"] = wmi.ErrClassNotFound
 
-	inv, err := Collect(context.Background(), host)
+	inv, err := Collect(context.Background(), host, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,17 +150,57 @@ func TestCollectKeepsMachinesWhenPartsFail(t *testing.T) {
 }
 
 func TestQueriesDoNotReadFreeText(t *testing.T) {
-	host := loadHost(t)
-	if _, err := Collect(context.Background(), host); err != nil {
-		t.Fatal(err)
-	}
-	for _, wql := range host.asked {
-		for _, banned := range []string{"*", "Notes", "GuestExchangeItems"} {
-			if strings.Contains(wql, banned) {
-				t.Errorf("query reads %s: %s", banned, wql)
+	for _, notes := range []bool{false, true} {
+		host := loadHost(t)
+		inv, err := Collect(context.Background(), host, Options{Notes: notes})
+		if err != nil {
+			t.Fatal(err)
+		}
+		asked := 0
+		for _, wql := range host.asked {
+			if strings.Contains(wql, "*") || strings.Contains(wql, "GuestExchangeItems") {
+				t.Errorf("query reads too much: %s", wql)
+			}
+			if strings.Contains(wql, "Notes") {
+				asked++
 			}
 		}
+		if want := map[bool]int{false: 0, true: 1}[notes]; asked != want {
+			t.Errorf("notes %v: %d queries read them, want %d", notes, asked, want)
+		}
+		// The fake host returns all properties, whatever the query asks for.
+		if want := map[bool]string{false: "", true: "Owner: Alice\nReinstalled"}[notes]; inv.VMs[0].Notes != want {
+			t.Errorf("notes %v: got %q, want %q", notes, inv.VMs[0].Notes, want)
+		}
+		if inv.VMs[1].Notes != "" || inv.VMs[2].Notes != "" {
+			t.Errorf("notes of machines without notes: %+v", inv.VMs)
+		}
 	}
+}
+
+func TestFailedNotesKeepTheSettings(t *testing.T) {
+	host := &notesFail{loadHost(t)}
+	inv, err := Collect(context.Background(), host, Options{Notes: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range inv.Parts {
+		if want := map[bool]model.PartStatus{false: model.PartOK, true: model.PartFailed}[p.Name == "notes"]; p.Status != want {
+			t.Errorf("part %+v, want %s", p, want)
+		}
+	}
+	if inv.VMs[0].Generation == nil {
+		t.Error("the settings are missing")
+	}
+}
+
+type notesFail struct{ *fakeHost }
+
+func (f *notesFail) Query(ctx context.Context, namespace, wql string) ([]wmi.Object, error) {
+	if strings.Contains(wql, "Notes") {
+		return nil, errors.New("connection reset")
+	}
+	return f.fakeHost.Query(ctx, namespace, wql)
 }
 
 func TestEnumName(t *testing.T) {
@@ -178,7 +218,7 @@ func TestCollectDomainRole(t *testing.T) {
 	}{0: {"", false}, 2: {"", false}, 3: {"contoso.local", false}, 4: {"contoso.local", true}, 5: {"contoso.local", true}} {
 		host := loadHost(t)
 		host.rows["Win32_ComputerSystem"][0]["DomainRole"] = role
-		inv, err := Collect(context.Background(), host)
+		inv, err := Collect(context.Background(), host, Options{})
 		if err != nil {
 			t.Fatal(err)
 		}

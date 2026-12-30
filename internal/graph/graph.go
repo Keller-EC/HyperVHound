@@ -109,6 +109,9 @@ func Build(snapshots []model.Snapshot) Result {
 	}
 
 	b.markAmbiguousGuests()
+	if b.notes > 0 {
+		b.warn("the files contain the notes of virtual machines, which may hold passwords (machines with notes: %d)", b.notes)
+	}
 
 	slices.SortFunc(b.result.HyperV.Graph.Nodes, func(x, y Node) int { return cmp.Compare(x.ID, y.ID) })
 	for _, edges := range [][]Edge{b.result.HyperV.Graph.Edges, b.result.ADLinks.Graph.Edges} {
@@ -121,6 +124,7 @@ func Build(snapshots []model.Snapshot) Result {
 
 type builder struct {
 	result Result
+	notes  int // machines with notes
 }
 
 func (b *builder) warn(format string, args ...any) {
@@ -156,6 +160,9 @@ func (b *builder) addHost(id string, h model.Host) {
 		// needs the host in its ID to stay a separate node.
 		vmID := prefix + "-" + strings.ToUpper(vm.ID)
 		g.Nodes = append(g.Nodes, Node{ID: vmID, Kinds: []string{KindVM}, Properties: vmProperties(vm, label, id)})
+		if vm.Notes != "" {
+			b.notes++
+		}
 		kind := KindControlsVM
 		if vm.IsShielded() {
 			kind = KindHostsVM
@@ -271,6 +278,7 @@ func vmProperties(vm model.VM, hostLabel, environment string) map[string]any {
 	set(props, "state", vm.State)
 	set(props, "replicationmode", vm.ReplicationMode)
 	set(props, "configversion", vm.ConfigVersion)
+	set(props, "notes", vm.Notes)
 	setKnown(props, "generation", vm.Generation)
 	setKnown(props, "securebootenabled", vm.SecureBootEnabled)
 	setKnown(props, "vtpmenabled", vm.VTPMEnabled)

@@ -125,6 +125,7 @@ Upload both JSON files. **Do not put them into one ZIP:** BloodHound 9.11.2 then
 | `--no-ldap` | | Do not use Active Directory. The graph is then not linked to it |
 | `-o`, `--output` | `out` | Output directory |
 | `--save-raw` | | Also save the collected data for the `build` command |
+| `--notes` | off | Also read the [notes of the machines](#notes-of-virtual-machines), which may contain passwords |
 | `--workers` | `10` | Hosts collected at the same time |
 | `--connect-timeout` | `5s` | Time to wait for a host to answer |
 | `--host-timeout` | `2m` | Time limit for one host |
@@ -185,15 +186,32 @@ The tool does not hide. With the default audit policy of Windows Server 2022 one
 
 For detection, 4799 for the SID `S-1-5-32-578` from a network logon is the most specific sign.
 
+## Notes of virtual machines
+
+Administrators can write free text into the notes of a machine, and sometimes they keep passwords there. By default the tool does not read the notes. With `--notes` it adds them to the graph as the property `notes`:
+
+```sh
+hypervhound collect --discover -d contoso.local -u collector --notes
+```
+
+Find the machines with notes on the **Cypher** tab in BloodHound:
+
+```cypher
+MATCH (vm:HyperV_VM) WHERE vm.notes IS NOT NULL RETURN vm
+```
+
+The notes are stored as plain text in the JSON files and in BloodHound, where everybody with access can read them. The program prints a warning when the files contain notes. A note longer than 4096 characters is cut.
+
 ## What is not collected
 
-Notes of virtual machines and the custom key-value data that guests exchange with the host are never read: administrators sometimes keep passwords there.
+The custom key-value data that guests exchange with the host is never read. It is not needed for the graph, and scripts sometimes leave passwords there.
 
-The output describes your infrastructure. Treat it as confidential.
+The output describes your infrastructure. Treat it as confidential, even without notes.
 
 ## Limitations
 
 - Windows Server 2016, 2019 and 2025 and hosts in other languages were not tested. On Windows 11 only the WMI queries were tested.
+- For `--notes` the query was tested on a Windows 11 Hyper-V host, a complete run over the network was not.
 - Domain controllers that require LDAP channel binding are not supported. Required LDAP signing works if the domain controller offers LDAPS or StartTLS.
 - The certificate of the domain controller is not verified. The login is always NTLM, so members of Protected Users cannot be used.
 - Accounts and computers are looked up in one domain only.

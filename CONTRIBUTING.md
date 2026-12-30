@@ -15,7 +15,7 @@ Test only on systems that you own or have written permission to test.
 ## What will not be merged
 
 - Code that changes something on a host, in a virtual machine or in Active Directory. The collector only reads, and the linter rejects the WMI methods that can write.
-- Reading `Notes` or `GuestExchangeItems`. Administrators sometimes keep passwords there.
+- Reading `GuestExchangeItems`, or reading `Notes` without the option `--notes`. Both sometimes contain passwords, so nobody should collect them by accident.
 - Features that hide the tool from detection.
 - Code copied from a project without a compatible license.
 

@@ -19,6 +19,9 @@ The ID is `<SID of the host computer>-<GUID of the machine>`. The GUID alone is 
 | `shieldingrequested` | boolean | Whether shielding is configured |
 | `guestfqdn` | string | DNS name reported by the guest |
 | `guestos`, `guestosversion` | string | Operating system reported by the guest |
+| `notes` | string | Notes of the machine, only with `collect --notes`. May contain passwords |
 | `environmentid` | string | ID of the host |
 
 The guest itself reports the `guest*` properties, so an administrator of the guest can fake them.
+
+If `notes` is missing, either the machine has no notes or they were not collected.

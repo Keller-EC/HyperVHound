@@ -102,6 +102,23 @@ func TestShieldingDecidesTheRelationship(t *testing.T) {
 	}
 }
 
+func TestNotesAreAnnounced(t *testing.T) {
+	host := model.Host{ComputerSID: "S-1-5-21-1-2-3-1105", Status: model.StatusOK, VMs: []model.VM{{ID: "A", Notes: "Owner: Alice"}, {ID: "B"}}}
+	result := Build([]model.Snapshot{{Host: host}})
+	var notes []any
+	for _, n := range result.HyperV.Graph.Nodes {
+		if v, ok := n.Properties["notes"]; ok {
+			notes = append(notes, v)
+		}
+	}
+	if len(notes) != 1 || notes[0] != "Owner: Alice" {
+		t.Errorf("notes = %q", notes)
+	}
+	if len(result.Warnings) != 1 || !strings.Contains(result.Warnings[0], "machines with notes: 1") || strings.Contains(result.Warnings[0], "Alice") {
+		t.Errorf("warnings = %q", result.Warnings)
+	}
+}
+
 // Rules from https://bloodhound.specterops.io/opengraph/developer/nodes
 func TestDocumentsFollowBloodHoundRules(t *testing.T) {
 	property := regexp.MustCompile(`^[a-z0-9]+$`)

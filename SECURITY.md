@@ -13,7 +13,8 @@ Describe the version, the steps and the impact. Use invented data instead of nam
 Examples of what counts:
 
 - the tool changes something on a host or in Active Directory
-- a password or hash gets into the output, a log or an error message
+- the password that you give the tool gets into the output, a log or an error message
+- notes of virtual machines are read without `--notes`
 - a virtual machine or a host can run code on the computer that collects, or write files there
 - the tool can lock accounts despite the password check
 

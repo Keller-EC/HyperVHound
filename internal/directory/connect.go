@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"regexp"
 	"strings"
 	"time"
 
@@ -19,7 +20,7 @@ import (
 // Errors that need different advice.
 var (
 	ErrLoginFailed     = errors.New("login failed")
-	ErrSigningRequired = errors.New("the domain controller requires LDAP signing, and it offers no usable TLS")
+	ErrSigningRequired = errors.New("the domain controller requires LDAP signing, which works only over LDAPS or StartTLS")
 )
 
 // Ways to connect, in the order in which SchemeAuto tries them.
@@ -145,9 +146,40 @@ func classifyLogin(err error) error {
 	case strings.Contains(err.Error(), badBindings):
 		return fmt.Errorf("the domain controller requires LDAP channel binding, which is not supported: %w", plain(err))
 	case ldap.IsErrorWithCode(err, ldap.LDAPResultInvalidCredentials):
+		if reason := rejection(err); reason != "" {
+			return fmt.Errorf("%w: %s: %w", ErrLoginFailed, reason, plain(err))
+		}
 		return fmt.Errorf("%w: %w", ErrLoginFailed, plain(err))
 	}
 	return fmt.Errorf("log in: %w", plain(err))
+}
+
+// The error text of Active Directory ends with a Windows error code, for
+// example "AcceptSecurityContext error, data 775, v4f7c".
+var rejectionCode = regexp.MustCompile(`\bdata ([0-9a-f]+)\b`)
+
+func rejection(err error) string {
+	m := rejectionCode.FindStringSubmatch(err.Error())
+	if m == nil {
+		return ""
+	}
+	switch m[1] {
+	case "52f": // ERROR_ACCOUNT_RESTRICTION
+		return "the account is restricted, members of Protected Users cannot use NTLM"
+	case "530": // ERROR_INVALID_LOGON_HOURS
+		return "the account may not log in at this time"
+	case "532": // ERROR_PASSWORD_EXPIRED
+		return "the password has expired"
+	case "533": // ERROR_ACCOUNT_DISABLED
+		return "the account is disabled"
+	case "701": // ERROR_ACCOUNT_EXPIRED
+		return "the account has expired"
+	case "773": // ERROR_PASSWORD_MUST_CHANGE
+		return "the password must be changed first"
+	case "775": // ERROR_ACCOUNT_LOCKED_OUT
+		return "the account is locked"
+	}
+	return ""
 }
 
 // plain removes the zero byte that Active Directory puts at the end of its

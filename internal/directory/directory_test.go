@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"net"
+	"strings"
 	"testing"
 
 	"github.com/go-ldap/ldap/v3"
@@ -57,6 +58,10 @@ func TestClassifyLogin(t *testing.T) {
 	wrong := classifyLogin(ldapError(ldap.LDAPResultInvalidCredentials, "AcceptSecurityContext error, data 52e"))
 	if !errors.Is(wrong, ErrLoginFailed) {
 		t.Errorf("wrong password: %v", wrong)
+	}
+	locked := classifyLogin(ldapError(ldap.LDAPResultInvalidCredentials, "AcceptSecurityContext error, data 775, v4f7c\x00"))
+	if !errors.Is(locked, ErrLoginFailed) || !strings.Contains(locked.Error(), "the account is locked") {
+		t.Errorf("locked account: %v", locked)
 	}
 	// The next scheme may still work, so this must not look like a wrong password.
 	binding := classifyLogin(ldapError(ldap.LDAPResultInvalidCredentials, "AcceptSecurityContext error, data 80090346"))

@@ -82,10 +82,15 @@ func TestBuildPrefersCollectedSnapshot(t *testing.T) {
 func TestShieldingDecidesTheRelationship(t *testing.T) {
 	yes, no := true, false
 	for _, tt := range []struct {
-		shielded *bool
-		want     string
-	}{{nil, KindControlsVM}, {&no, KindControlsVM}, {&yes, KindHostsVM}} {
-		host := model.Host{Name: "HV01", Status: model.StatusOK, VMs: []model.VM{{ID: "A", Shielded: tt.shielded}}}
+		shielded, requested *bool
+		want                string
+	}{
+		{nil, nil, KindControlsVM}, {&no, &no, KindControlsVM}, {&yes, &yes, KindHostsVM},
+		{nil, &yes, KindHostsVM}, // a machine that is off
+		{nil, &no, KindControlsVM},
+		{&no, &yes, KindControlsVM},
+	} {
+		host := model.Host{Name: "HV01", Status: model.StatusOK, VMs: []model.VM{{ID: "A", Shielded: tt.shielded, ShieldingRequested: tt.requested}}}
 		result := Build([]model.Snapshot{{Host: host}})
 		if edges := result.HyperV.Graph.Edges; len(edges) != 1 || edges[0].Kind != tt.want {
 			t.Errorf("got %+v, want %s", edges, tt.want)

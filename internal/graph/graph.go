@@ -156,10 +156,8 @@ func (b *builder) addHost(id string, h model.Host) {
 		// needs the host in its ID to stay a separate node.
 		vmID := prefix + "-" + strings.ToUpper(vm.ID)
 		g.Nodes = append(g.Nodes, Node{ID: vmID, Kinds: []string{KindVM}, Properties: vmProperties(vm, label, id)})
-		// Unknown shielding counts as no shielding: shielded machines are
-		// rare, and a missed path is worse than an extra one.
 		kind := KindControlsVM
-		if vm.Shielded != nil && *vm.Shielded {
+		if vm.IsShielded() {
 			kind = KindHostsVM
 		}
 		g.Edges = append(g.Edges, edge(kind, id, vmID))

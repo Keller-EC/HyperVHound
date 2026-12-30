@@ -100,7 +100,7 @@
           "title": "Limitations",
           "position": 2,
           "markdown": {
-            "content": "Disk encryption inside the guest makes this harder and is not visible from the host. If the property `shielded` of the machine is absent, its shielding state could not be read."
+            "content": "Disk encryption inside the guest makes this harder and is not visible from the host. Hyper-V tells whether a machine is shielded only while it runs. For other machines the property `shielded` is absent and the configured state `shieldingrequested` is used."
           }
         },
         "remediation": {

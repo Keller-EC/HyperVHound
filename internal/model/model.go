@@ -140,6 +140,17 @@ type VM struct {
 	Computer *Computer `json:"computer,omitempty"`
 }
 
+// IsShielded tells whether the machine is protected from its host. Hyper-V
+// reports the actual state only for running machines, for the others the
+// configured state has to do. If neither is known the answer is no: shielded
+// machines are rare, and a missed path is worse than an extra one.
+func (vm VM) IsShielded() bool {
+	if vm.Shielded != nil {
+		return *vm.Shielded
+	}
+	return vm.ShieldingRequested != nil && *vm.ShieldingRequested
+}
+
 // Computer is a computer account that was found for a machine.
 type Computer struct {
 	SID  string `json:"sid"`

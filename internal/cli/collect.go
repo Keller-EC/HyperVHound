@@ -317,6 +317,13 @@ func readPassword(in io.Reader, prompt io.Writer, username string) (auth.Secret,
 	return auth.Secret(strings.TrimRight(line, "\r\n")), nil
 }
 
+func shieldingLabel(vm model.VM) string {
+	if vm.Shielded == nil && vm.IsShielded() {
+		return "configured"
+	}
+	return yesNo(vm.Shielded)
+}
+
 func printHost(w io.Writer, host model.Host) error {
 	title := host.Target
 	if host.Name != "" && !strings.EqualFold(host.Name, host.Target) {
@@ -336,7 +343,7 @@ func printHost(w io.Writer, host model.Host) error {
 		if vm.Guest != nil && vm.Guest.FQDN != "" {
 			guest = vm.Guest.FQDN
 		}
-		_, _ = fmt.Fprintf(table, "%s\t%s\t%s\t%s\t%s\t%s\n", vm.Name, vm.State, yesNo(vm.Shielded), guest, computerLabel(vm.Computer), vm.ID)
+		_, _ = fmt.Fprintf(table, "%s\t%s\t%s\t%s\t%s\t%s\n", vm.Name, vm.State, shieldingLabel(vm), guest, computerLabel(vm.Computer), vm.ID)
 	}
 	if len(host.HyperVAdmins) > 0 {
 		_, _ = fmt.Fprintln(table, "\nHYPER-V ADMINISTRATORS")

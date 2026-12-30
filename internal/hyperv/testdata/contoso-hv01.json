@@ -8,8 +8,8 @@
     {"Name": "11111111-AAAA-4AAA-8AAA-000000000003", "ElementName": "SQL01", "EnabledState": 2, "ReplicationMode": 0}
   ],
   "Msvm_VirtualSystemSettingData": [
-    {"VirtualSystemIdentifier": "11111111-AAAA-4AAA-8AAA-000000000001", "VirtualSystemSubType": "Microsoft:Hyper-V:SubType:2", "Version": "10.0", "SecureBootEnabled": true},
-    {"VirtualSystemIdentifier": "11111111-AAAA-4AAA-8AAA-000000000002", "VirtualSystemSubType": "Microsoft:Hyper-V:SubType:1", "Version": "5.0", "SecureBootEnabled": null},
+    {"VirtualSystemIdentifier": "11111111-AAAA-4AAA-8AAA-000000000001", "VirtualSystemSubType": "Microsoft:Hyper-V:SubType:2", "Version": "10.0", "SecureBootEnabled": true, "Notes": ["Owner: Alice\r\nReinstalled"]},
+    {"VirtualSystemIdentifier": "11111111-AAAA-4AAA-8AAA-000000000002", "VirtualSystemSubType": "Microsoft:Hyper-V:SubType:1", "Version": "5.0", "SecureBootEnabled": null, "Notes": [""]},
     {"VirtualSystemIdentifier": "11111111-AAAA-4AAA-8AAA-000000000003", "VirtualSystemSubType": "Microsoft:Hyper-V:SubType:2", "Version": "10.0", "SecureBootEnabled": true}
   ],
   "Msvm_SecuritySettingData": [

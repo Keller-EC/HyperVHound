@@ -135,7 +135,10 @@ type VM struct {
 	VTPMEnabled        *bool  `json:"vtpm_enabled,omitempty"`
 	ShieldingRequested *bool  `json:"shielding_requested,omitempty"`
 	Shielded           *bool  `json:"shielded,omitempty"`
-	Guest              *Guest `json:"guest,omitempty"`
+	// Notes is free text of administrators. It is read only on request, an
+	// empty value does not mean that the machine has no notes.
+	Notes string `json:"notes,omitempty"`
+	Guest *Guest `json:"guest,omitempty"`
 	// Computer is the account in Active Directory that belongs to the guest.
 	Computer *Computer `json:"computer,omitempty"`
 }

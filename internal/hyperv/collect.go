@@ -19,7 +19,8 @@ const (
 )
 
 // Properties are listed one by one: Notes and GuestExchangeItems hold free
-// text of administrators, sometimes with passwords, and must not be read.
+// text of administrators, sometimes with passwords. Only queryNotes may read
+// Notes, and nothing may read GuestExchangeItems.
 const (
 	queryRights   = "SELECT Name FROM Msvm_VirtualSystemManagementService"
 	queryMachines = "SELECT Name, ElementName, EnabledState, ReplicationMode FROM Msvm_ComputerSystem"
@@ -30,6 +31,7 @@ const (
 	queryService   = "SELECT State FROM Win32_Service WHERE Name = 'vmms'"
 	queryComputer  = "SELECT DNSHostName, Domain, DomainRole FROM Win32_ComputerSystem"
 	queryGuests    = "SELECT SystemName, GuestIntrinsicExchangeItems FROM Msvm_KvpExchangeComponent"
+	queryNotes     = "SELECT VirtualSystemIdentifier, Notes FROM Msvm_VirtualSystemSettingData WHERE VirtualSystemType = 'Microsoft:Hyper-V:System:Realized'"
 )
 
 // ErrNoRights means that Hyper-V hides its objects from the account.
@@ -59,9 +61,20 @@ type Inventory struct {
 	Parts            []model.Part
 }
 
+// Options select data that is not read by default.
+type Options struct {
+	// Notes reads the notes of the machines, which may contain passwords.
+	Notes bool
+}
+
+type partQuery struct {
+	name, wql, key string
+	apply          func(*model.VM, wmi.Object) error
+}
+
 // Collect reads the inventory. It fails only when the list of machines cannot
 // be read. Other failures are recorded in Parts and leave fields unknown.
-func Collect(ctx context.Context, q Querier) (Inventory, error) {
+func Collect(ctx context.Context, q Querier, opts Options) (Inventory, error) {
 	var inv Inventory
 
 	// Hyper-V answers an account without rights with an empty list and no
@@ -107,16 +120,17 @@ func Collect(ctx context.Context, q Querier) (Inventory, error) {
 	}
 	inv.Parts = append(inv.Parts, model.Part{Name: "machines", Status: model.PartOK})
 
-	for _, p := range []struct {
-		name, wql, key string
-		apply          func(*model.VM, wmi.Object) error
-	}{
+	parts := []partQuery{
 		{"settings", querySettings, "VirtualSystemIdentifier", applySettings},
 		{"security", querySecurity, "InstanceID", applySecurity},
 		{"shielding", queryShielding, "SystemName", applyShielding},
 		{"guests", queryGuests, "SystemName", applyGuest},
-	} {
-		inv.Parts = append(inv.Parts, inv.collectPart(ctx, q, index, p.name, p.wql, p.key, p.apply))
+	}
+	if opts.Notes {
+		parts = append(parts, partQuery{"notes", queryNotes, "VirtualSystemIdentifier", applyNotes})
+	}
+	for _, p := range parts {
+		inv.Parts = append(inv.Parts, inv.collectPart(ctx, q, index, p))
 	}
 	inv.Parts = append(inv.Parts, inv.collectComputer(ctx, q))
 	return inv, nil
@@ -155,32 +169,30 @@ func (inv *Inventory) collectComputer(ctx context.Context, q Querier) model.Part
 	return part
 }
 
-func (inv *Inventory) collectPart(ctx context.Context, q Querier, index map[string]int,
-	name, wql, key string, apply func(*model.VM, wmi.Object) error,
-) model.Part {
-	rows, err := q.Query(ctx, namespace, wql)
+func (inv *Inventory) collectPart(ctx context.Context, q Querier, index map[string]int, p partQuery) model.Part {
+	rows, err := q.Query(ctx, namespace, p.wql)
 	if errors.Is(err, wmi.ErrClassNotFound) {
-		return model.Part{Name: name, Status: model.PartUnsupported, Error: err.Error()}
+		return model.Part{Name: p.name, Status: model.PartUnsupported, Error: err.Error()}
 	}
 	if err != nil {
-		return model.Part{Name: name, Status: model.PartFailed, Error: err.Error()}
+		return model.Part{Name: p.name, Status: model.PartFailed, Error: err.Error()}
 	}
 	var failed error
 	for _, row := range rows {
-		id, _ := row.String(key)
+		id, _ := row.String(p.key)
 		// Rows of checkpoints and of the host match no machine.
 		i, ok := index[findGUID(id)]
 		if !ok {
 			continue
 		}
-		if err := apply(&inv.VMs[i], row); err != nil && failed == nil {
+		if err := p.apply(&inv.VMs[i], row); err != nil && failed == nil {
 			failed = fmt.Errorf("machine %s: %w", inv.VMs[i].ID, err)
 		}
 	}
 	if failed != nil {
-		return model.Part{Name: name, Status: model.PartFailed, Error: failed.Error()}
+		return model.Part{Name: p.name, Status: model.PartFailed, Error: failed.Error()}
 	}
-	return model.Part{Name: name, Status: model.PartOK}
+	return model.Part{Name: p.name, Status: model.PartOK}
 }
 
 func applySettings(vm *model.VM, row wmi.Object) error {
@@ -213,6 +225,12 @@ func applyGuest(vm *model.VM, row wmi.Object) error {
 	guest, err := parseGuest(items)
 	vm.Guest = guest
 	return err
+}
+
+func applyNotes(vm *model.VM, row wmi.Object) error {
+	lines, _ := row.Strings("Notes")
+	vm.Notes = wmi.CleanNote(strings.Join(lines, "\n"))
+	return nil
 }
 
 func boolProperty(row wmi.Object, name string) *bool {

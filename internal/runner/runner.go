@@ -27,6 +27,7 @@ type Runner struct {
 	Dial        func(ctx context.Context, target string) (Session, error)
 	HostTimeout time.Duration
 	Workers     int
+	Options     hyperv.Options
 }
 
 // Result is a host with the time that it took.
@@ -84,7 +85,7 @@ func (r Runner) CollectHost(ctx context.Context, target string) model.Host {
 	client := session.Client
 	defer func() { _ = client.Close(ctx) }()
 
-	inv, err := hyperv.Collect(ctx, client)
+	inv, err := hyperv.Collect(ctx, client, r.Options)
 	if err != nil {
 		return fail(err)
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -81,5 +82,21 @@ func TestProbeReportsUnreachableHost(t *testing.T) {
 	}
 	if d := time.Since(start); d > 5*time.Second {
 		t.Errorf("took %v", d)
+	}
+}
+
+func TestCleanNote(t *testing.T) {
+	long := strings.Repeat("я", MaxNote+1)
+	for in, want := range map[string]string{
+		"":                               "",
+		" \r\n ":                         "",
+		"first\r\nsecond\rthird\tend":    "first\nsecond\nthird end",
+		"red\x1b[31m\u202etext\x00\xff!": "red[31mtext!",
+		long[:len(long)-2]:               long[:len(long)-2],
+		long:                             long[:len(long)-2] + " [cut]",
+	} {
+		if got := CleanNote(in); got != want {
+			t.Errorf("%.40q: got %.60q, want %.60q", in, got, want)
+		}
 	}
 }

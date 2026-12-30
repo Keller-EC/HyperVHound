@@ -17,5 +17,8 @@ Thumbs.db
 *.md
 !/README.md
 !/CHANGELOG.md
+!/CONTRIBUTING.md
+!/SECURITY.md
+!/.github/*.md
 !/reference/*.md
 .env

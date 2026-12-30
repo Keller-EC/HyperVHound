@@ -1,0 +1,34 @@
+name: Test result
+description: You ran the tool on a Windows version or setup that is not in the README
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Do not attach the collected files.
+  - type: input
+    id: host
+    attributes:
+      label: Hyper-V host
+      placeholder: Windows Server 2019, German, two-node cluster
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `hypervhound version`
+    validations:
+      required: true
+  - type: input
+    id: account
+    attributes:
+      label: Rights of the account
+      placeholder: Domain user in Hyper-V Administrators
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Result
+      description: The status of the host, and what was missing or wrong. Replace real names, SIDs and addresses.
+    validations:
+      required: true

@@ -205,6 +205,10 @@ The output describes your infrastructure. Treat it as confidential.
 
 All nodes and relationships are described in [reference](reference/README.md). The extension also contains saved queries and rules that put the hosts of domain controllers into Tier Zero.
 
+## Contributing
+
+Bug reports and test results from other Windows versions are welcome, see [CONTRIBUTING](CONTRIBUTING.md). Report vulnerabilities as described in [SECURITY](SECURITY.md).
+
 ## License
 
 Copyright 2026 Keller-EC. Licensed under the [Apache License 2.0](LICENSE).

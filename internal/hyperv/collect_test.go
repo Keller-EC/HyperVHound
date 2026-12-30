@@ -106,6 +106,14 @@ func TestCollectTellsNoRightsFromNoMachines(t *testing.T) {
 		t.Errorf("got %v, want ErrNoRights", err)
 	}
 
+	stopped := &fakeHost{rows: map[string][]wmi.Object{"Win32_Service": {{"State": "Stopped"}}}}
+	if _, err := Collect(context.Background(), stopped); !errors.Is(err, ErrServiceStopped) {
+		t.Errorf("got %v, want ErrServiceStopped", err)
+	}
+	running := &fakeHost{rows: map[string][]wmi.Object{"Win32_Service": {{"State": "Running"}}}}
+	if _, err := Collect(context.Background(), running); !errors.Is(err, ErrNoRights) {
+		t.Errorf("got %v, want ErrNoRights", err)
+	}
 	empty := &fakeHost{rows: map[string][]wmi.Object{
 		"Msvm_VirtualSystemManagementService": {{"Name": "vmms"}},
 		"Msvm_ComputerSystem":                 {hostRow},

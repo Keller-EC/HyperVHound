@@ -27,12 +27,16 @@ const (
 	querySettings  = "SELECT VirtualSystemIdentifier, VirtualSystemSubType, Version, SecureBootEnabled FROM Msvm_VirtualSystemSettingData WHERE VirtualSystemType = 'Microsoft:Hyper-V:System:Realized'"
 	querySecurity  = "SELECT InstanceID, TpmEnabled, ShieldingRequested FROM Msvm_SecuritySettingData"
 	queryShielding = "SELECT SystemName, Shielded FROM Msvm_SecurityElement"
+	queryService   = "SELECT State FROM Win32_Service WHERE Name = 'vmms'"
 	queryComputer  = "SELECT DNSHostName, Domain, DomainRole FROM Win32_ComputerSystem"
 	queryGuests    = "SELECT SystemName, GuestIntrinsicExchangeItems FROM Msvm_KvpExchangeComponent"
 )
 
 // ErrNoRights means that Hyper-V hides its objects from the account.
 var ErrNoRights = errors.New("the account has no Hyper-V rights on this host")
+
+// ErrServiceStopped means that Hyper-V is installed but does not work.
+var ErrServiceStopped = errors.New("the Hyper-V service vmms is not running on this host")
 
 // Querier runs read-only WQL queries against a single host.
 type Querier interface {
@@ -68,6 +72,13 @@ func Collect(ctx context.Context, q Querier) (Inventory, error) {
 		return inv, fmt.Errorf("check rights: %w", err)
 	}
 	if len(service) == 0 {
+		// It is also absent when the service itself is stopped.
+		service, err := q.Query(ctx, systemNamespace, queryService)
+		if err == nil && len(service) == 1 {
+			if state, ok := service[0].String("State"); ok && state != "Running" {
+				return inv, fmt.Errorf("%w: %s", ErrServiceStopped, wmi.CleanText(state))
+			}
+		}
 		return inv, ErrNoRights
 	}
 

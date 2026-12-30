@@ -126,6 +126,7 @@ func TestGateOpensAfterTheFirstSuccess(t *testing.T) {
 	for name, first := range map[string]error{"accepted": nil, "accepted without rights": wmi.ErrAccessDenied} {
 		g := NewGate(false)
 		_ = g.Login(context.Background(), func() error { return errors.New("connection reset") })
+		_ = g.Login(context.Background(), func() error { return wmi.ErrLoginRefused })
 		_ = g.Login(context.Background(), func() error { return first })
 		// All logins have to be inside at the same time to finish.
 		var inside sync.WaitGroup

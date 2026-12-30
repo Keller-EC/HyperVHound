@@ -4,6 +4,7 @@ package runner
 import (
 	"context"
 	"errors"
+	"os"
 	"sync"
 	"time"
 
@@ -114,12 +115,15 @@ func statusOf(ctx context.Context, err error) model.HostStatus {
 		return model.StatusTimeout
 	case errors.Is(err, wmi.ErrUnreachable):
 		return model.StatusUnreachable
-	case errors.Is(err, wmi.ErrLoginFailed):
+	case errors.Is(err, wmi.ErrLoginFailed), errors.Is(err, wmi.ErrLoginRefused):
 		return model.StatusAuthFailed
 	case errors.Is(err, hyperv.ErrNoRights), errors.Is(err, wmi.ErrAccessDenied):
 		return model.StatusNoRights
 	case errors.Is(err, wmi.ErrNamespaceNotFound):
 		return model.StatusNotHyperV
+	case errors.Is(err, os.ErrDeadlineExceeded), errors.Is(err, context.DeadlineExceeded):
+		// One call took too long, while the host still had time left.
+		return model.StatusTimeout
 	}
 	return model.StatusError
 }

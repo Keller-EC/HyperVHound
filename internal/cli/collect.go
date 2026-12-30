@@ -385,10 +385,10 @@ func yesNo(v *bool) string {
 
 var hints = map[model.HostStatus]string{
 	model.StatusNoRights:    "the account needs to be in Hyper-V Administrators or in local Administrators of the host",
-	model.StatusAuthFailed:  "check the user name and the password; a host that has just started may also reject domain accounts for a few minutes",
+	model.StatusAuthFailed:  "check the user name and the password, and whether the account is disabled, locked or has to change its password; a host that has just started may also reject domain accounts for a few minutes",
 	model.StatusNotHyperV:   "the Hyper-V role is not installed on this host",
 	model.StatusUnreachable: "TCP port 135 and the dynamic RPC ports must be open",
-	model.StatusTimeout:     "the host answers too slowly, give it more time with --host-timeout",
+	model.StatusTimeout:     "the host is overloaded or has no connection to its domain controller; --host-timeout gives it more time",
 	model.StatusCanceled:    "the program was stopped before these hosts were finished",
 }
 

@@ -14,6 +14,10 @@ var (
 	ErrUnreachable = errors.New("host is unreachable")
 	// ErrLoginFailed means that the host did not accept the account at all.
 	ErrLoginFailed = errors.New("login failed")
+	// ErrLoginRefused means that the password may be right, but this host
+	// does not let the account in, for example because it is disabled. Unlike
+	// ErrLoginFailed it says nothing about other hosts.
+	ErrLoginRefused = errors.New("login refused")
 	// ErrAccessDenied means that the login worked, but the account may not
 	// use WMI or the requested namespace.
 	ErrAccessDenied = errors.New("access denied")
@@ -26,6 +30,7 @@ var (
 const (
 	codeAccessDenied      = 0x00000005 // ERROR_ACCESS_DENIED
 	codeLogonFailure      = 0x0000052E // ERROR_LOGON_FAILURE
+	codeSecurityPackage   = 0x00000721 // RPC_S_SEC_PKG_ERROR
 	codeCOMAccessDenied   = 0x80070005 // E_ACCESSDENIED
 	codeWMIAccessDenied   = 0x80041003 // WBEM_E_ACCESS_DENIED
 	codeInvalidNamespace  = 0x8004100E // WBEM_E_INVALID_NAMESPACE
@@ -77,6 +82,8 @@ func classifyLogin(err error) error {
 	switch code, _ := errorCode(err); code {
 	case codeAccessDenied, codeLogonFailure, codeSECLogonDenied, codeStatusLogonFailed:
 		return fmt.Errorf("%w: %w", ErrLoginFailed, err)
+	case codeSecurityPackage:
+		return fmt.Errorf("%w: %w", ErrLoginRefused, err)
 	}
 	return err
 }

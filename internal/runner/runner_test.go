@@ -46,7 +46,9 @@ func TestCollectHostStatus(t *testing.T) {
 		{"no role", nil, answer(nil, wmi.ErrNamespaceNotFound), model.StatusNotHyperV},
 		{"down", wmi.ErrUnreachable, nil, model.StatusUnreachable},
 		{"bad password", wmi.ErrLoginFailed, nil, model.StatusAuthFailed},
+		{"disabled account", wmi.ErrLoginRefused, nil, model.StatusAuthFailed},
 		{"other", errors.New("broken pipe"), nil, model.StatusError},
+		{"no answer to one call", fmt.Errorf("log in: %w", context.DeadlineExceeded), nil, model.StatusTimeout},
 		{"slow", nil, func(ctx context.Context, _ string) ([]wmi.Object, error) {
 			<-ctx.Done()
 			return nil, ctx.Err()

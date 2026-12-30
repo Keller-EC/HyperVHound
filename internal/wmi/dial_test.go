@@ -35,6 +35,9 @@ func TestDialStopsWithTheContext(t *testing.T) {
 		if err == nil || errors.Is(err, ErrLoginFailed) {
 			t.Errorf("%s: got %v", name, err)
 		}
+		if name == "timeout" && !errors.Is(err, context.DeadlineExceeded) {
+			t.Errorf("the timeout is not recognizable: %v", err)
+		}
 		if took := time.Since(start); took > 3*time.Second {
 			t.Errorf("%s: took %s", name, took)
 		}

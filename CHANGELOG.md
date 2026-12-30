@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## v0.2.0
+
+- `collect --notes` reads the notes of virtual machines and adds them to the graph. It is off by default, because administrators sometimes keep passwords there.
+
+The BloodHound extension has not changed, v0.3.1 does not have to be installed again.
+
 ## v0.1.0
 
 First release.

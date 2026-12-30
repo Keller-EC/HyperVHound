@@ -48,13 +48,13 @@ sha256sum --ignore-missing -c checksums.txt
 ```
 
 ```powershell
-Get-FileHash .\hypervhound_v0.1.0_windows_amd64.zip
+Get-FileHash .\hypervhound_v0.2.0_windows_amd64.zip
 ```
 
 The attestation proves that the file was built from this repository by its release workflow:
 
 ```sh
-gh attestation verify hypervhound_v0.1.0_windows_amd64.zip --repo Keller-EC/HyperVHound
+gh attestation verify hypervhound_v0.2.0_windows_amd64.zip --repo Keller-EC/HyperVHound
 ```
 
 Or build it yourself with Go 1.26 or newer:

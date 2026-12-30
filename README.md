@@ -25,6 +25,7 @@ Use it only on systems that you own or have written permission to test.
 | What | Version |
 |---|---|
 | Computer that runs the tool | Windows or Linux, amd64 or arm64 |
+| Memory and disk | 300 MB of memory and 50 MB of disk space for 500 hosts with 50 machines each, measured with generated data. Small networks need much less |
 | Hyper-V host | Tested on Windows Server 2022. Others: see [limitations](#limitations) |
 | BloodHound | 9.9.0 or newer with the graph in PostgreSQL. Tested on Community Edition 9.11.2 |
 

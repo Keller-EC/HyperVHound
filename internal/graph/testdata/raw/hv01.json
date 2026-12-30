@@ -1,0 +1,97 @@
+{
+  "format_version": 1,
+  "tool_version": "test",
+  "collected_at": "2026-01-02T00:00:00Z",
+  "host": {
+    "target": "hv01.contoso.local",
+    "name": "HV01",
+    "fqdn": "hv01.contoso.local",
+    "computer_sid": "S-1-5-21-1111111111-2222222222-3333333333-1105",
+    "status": "ok",
+    "vms": [
+      {
+        "id": "11111111-AAAA-4AAA-8AAA-000000000001",
+        "name": "DC01",
+        "state": "running",
+        "replication_mode": "none",
+        "generation": 2,
+        "config_version": "10.0",
+        "secure_boot_enabled": true,
+        "vtpm_enabled": false,
+        "shielding_requested": false,
+        "shielded": false,
+        "guest": {
+          "fqdn": "DC01.contoso.local",
+          "os_name": "Windows Server 2022 Standard",
+          "os_version": "10.0.20348"
+        },
+        "computer": {
+          "sid": "S-1-5-21-1111111111-2222222222-3333333333-1000",
+          "name": "DC01",
+          "by_guest_name": true,
+          "guest_record": true
+        }
+      },
+      {
+        "id": "11111111-AAAA-4AAA-8AAA-000000000002",
+        "name": "FS01",
+        "state": "off",
+        "replication_mode": "none",
+        "generation": 1,
+        "config_version": "5.0",
+        "computer": {
+          "sid": "S-1-5-21-1111111111-2222222222-3333333333-1110",
+          "name": "FS01",
+          "by_guest_name": false,
+          "guest_record": true
+        }
+      },
+      {
+        "id": "11111111-AAAA-4AAA-8AAA-000000000003",
+        "name": "SQL01",
+        "state": "running",
+        "replication_mode": "none",
+        "generation": 2,
+        "config_version": "10.0",
+        "secure_boot_enabled": true,
+        "vtpm_enabled": true,
+        "shielding_requested": true,
+        "shielded": true
+      },
+      {
+        "id": "11111111-AAAA-4AAA-8AAA-000000000004",
+        "name": "WEB01",
+        "state": "off",
+        "replication_mode": "replica",
+        "generation": 2,
+        "config_version": "10.0",
+        "secure_boot_enabled": true,
+        "vtpm_enabled": false,
+        "shielding_requested": false,
+        "shielded": false
+      }
+    ],
+    "domain": "contoso.local",
+    "parts": [
+      {
+        "name": "admins",
+        "status": "ok"
+      }
+    ],
+    "hyperv_admins": [
+      {
+        "sid": "S-1-5-21-1111111111-2222222222-3333333333-1201"
+      },
+      {
+        "sid": "S-1-5-21-4444444444-5555555555-6666666666-1001",
+        "local": true
+      },
+      {
+        "sid": "S-1-5-11"
+      },
+      {
+        "sid": "S-1-5-80-1-2-3-4-5"
+      }
+    ]
+  }
+}

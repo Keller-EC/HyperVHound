@@ -1,0 +1,100 @@
+{
+  "data": [
+    {
+      "ObjectIdentifier": "S-1-5-21-1111111111-2222222222-3333333333-1000",
+      "Properties": {
+        "name": "DC01.CONTOSO.LOCAL",
+        "domain": "CONTOSO.LOCAL",
+        "domainsid": "S-1-5-21-1111111111-2222222222-3333333333",
+        "distinguishedname": "CN=DC01,OU=DOMAIN CONTROLLERS,DC=CONTOSO,DC=LOCAL"
+      },
+      "Aces": [],
+      "IsDeleted": false,
+      "IsACLProtected": false,
+      "PrimaryGroupSID": "S-1-5-21-1111111111-2222222222-3333333333-516",
+      "IsDC": true,
+      "DomainSID": "S-1-5-21-1111111111-2222222222-3333333333"
+    },
+    {
+      "ObjectIdentifier": "S-1-5-21-1111111111-2222222222-3333333333-1105",
+      "Properties": {
+        "name": "HV01.CONTOSO.LOCAL",
+        "domain": "CONTOSO.LOCAL",
+        "domainsid": "S-1-5-21-1111111111-2222222222-3333333333",
+        "distinguishedname": "CN=HV01,OU=SERVERS,DC=CONTOSO,DC=LOCAL"
+      },
+      "Aces": [],
+      "IsDeleted": false,
+      "IsACLProtected": false,
+      "PrimaryGroupSID": "S-1-5-21-1111111111-2222222222-3333333333-515",
+      "IsDC": false,
+      "DomainSID": "S-1-5-21-1111111111-2222222222-3333333333"
+    },
+    {
+      "ObjectIdentifier": "S-1-5-21-1111111111-2222222222-3333333333-1106",
+      "Properties": {
+        "name": "HV02.CONTOSO.LOCAL",
+        "domain": "CONTOSO.LOCAL",
+        "domainsid": "S-1-5-21-1111111111-2222222222-3333333333",
+        "distinguishedname": "CN=HV02,OU=SERVERS,DC=CONTOSO,DC=LOCAL"
+      },
+      "Aces": [],
+      "IsDeleted": false,
+      "IsACLProtected": false,
+      "PrimaryGroupSID": "S-1-5-21-1111111111-2222222222-3333333333-515",
+      "IsDC": false,
+      "DomainSID": "S-1-5-21-1111111111-2222222222-3333333333"
+    },
+    {
+      "ObjectIdentifier": "S-1-5-21-1111111111-2222222222-3333333333-1110",
+      "Properties": {
+        "name": "FS01.CONTOSO.LOCAL",
+        "domain": "CONTOSO.LOCAL",
+        "domainsid": "S-1-5-21-1111111111-2222222222-3333333333",
+        "distinguishedname": "CN=FS01,OU=SERVERS,DC=CONTOSO,DC=LOCAL"
+      },
+      "Aces": [],
+      "IsDeleted": false,
+      "IsACLProtected": false,
+      "PrimaryGroupSID": "S-1-5-21-1111111111-2222222222-3333333333-515",
+      "IsDC": false,
+      "DomainSID": "S-1-5-21-1111111111-2222222222-3333333333"
+    },
+    {
+      "ObjectIdentifier": "S-1-5-21-1111111111-2222222222-3333333333-1111",
+      "Properties": {
+        "name": "SQL01.CONTOSO.LOCAL",
+        "domain": "CONTOSO.LOCAL",
+        "domainsid": "S-1-5-21-1111111111-2222222222-3333333333",
+        "distinguishedname": "CN=SQL01,OU=SERVERS,DC=CONTOSO,DC=LOCAL"
+      },
+      "Aces": [],
+      "IsDeleted": false,
+      "IsACLProtected": false,
+      "PrimaryGroupSID": "S-1-5-21-1111111111-2222222222-3333333333-515",
+      "IsDC": false,
+      "DomainSID": "S-1-5-21-1111111111-2222222222-3333333333"
+    },
+    {
+      "ObjectIdentifier": "S-1-5-21-1111111111-2222222222-3333333333-1112",
+      "Properties": {
+        "name": "WEB01.CONTOSO.LOCAL",
+        "domain": "CONTOSO.LOCAL",
+        "domainsid": "S-1-5-21-1111111111-2222222222-3333333333",
+        "distinguishedname": "CN=WEB01,OU=SERVERS,DC=CONTOSO,DC=LOCAL"
+      },
+      "Aces": [],
+      "IsDeleted": false,
+      "IsACLProtected": false,
+      "PrimaryGroupSID": "S-1-5-21-1111111111-2222222222-3333333333-515",
+      "IsDC": false,
+      "DomainSID": "S-1-5-21-1111111111-2222222222-3333333333"
+    }
+  ],
+  "meta": {
+    "methods": 0,
+    "type": "computers",
+    "count": 6,
+    "version": 6
+  }
+}

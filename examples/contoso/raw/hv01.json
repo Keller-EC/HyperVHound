@@ -1,0 +1,113 @@
+{
+  "format_version": 1,
+  "tool_version": "example",
+  "collected_at": "2026-01-02T10:00:00Z",
+  "host": {
+    "target": "HV01",
+    "name": "HV01",
+    "fqdn": "hv01.contoso.local",
+    "domain": "contoso.local",
+    "computer_sid": "S-1-5-21-1111111111-2222222222-3333333333-1105",
+    "status": "ok",
+    "parts": [
+      {
+        "name": "machines",
+        "status": "ok"
+      },
+      {
+        "name": "settings",
+        "status": "ok"
+      },
+      {
+        "name": "security",
+        "status": "ok"
+      },
+      {
+        "name": "shielding",
+        "status": "ok"
+      },
+      {
+        "name": "guests",
+        "status": "ok"
+      },
+      {
+        "name": "computer",
+        "status": "ok"
+      },
+      {
+        "name": "admins",
+        "status": "ok"
+      },
+      {
+        "name": "directory",
+        "status": "ok"
+      }
+    ],
+    "vms": [
+      {
+        "id": "11111111-AAAA-4AAA-8AAA-000000000001",
+        "name": "DC01",
+        "state": "running",
+        "replication_mode": "none",
+        "generation": 2,
+        "config_version": "10.0",
+        "secure_boot_enabled": true,
+        "vtpm_enabled": false,
+        "shielding_requested": false,
+        "shielded": false,
+        "guest": {
+          "fqdn": "DC01.contoso.local",
+          "os_name": "Windows Server 2022 Standard",
+          "os_version": "10.0.20348"
+        },
+        "computer": {
+          "sid": "S-1-5-21-1111111111-2222222222-3333333333-1000",
+          "name": "DC01",
+          "by_guest_name": true,
+          "guest_record": true
+        }
+      },
+      {
+        "id": "11111111-AAAA-4AAA-8AAA-000000000002",
+        "name": "SQL01",
+        "state": "running",
+        "replication_mode": "none",
+        "generation": 2,
+        "config_version": "10.0",
+        "secure_boot_enabled": true,
+        "vtpm_enabled": true,
+        "shielding_requested": true,
+        "shielded": true,
+        "computer": {
+          "sid": "S-1-5-21-1111111111-2222222222-3333333333-1111",
+          "name": "SQL01",
+          "by_guest_name": false,
+          "guest_record": true
+        }
+      },
+      {
+        "id": "11111111-AAAA-4AAA-8AAA-000000000003",
+        "name": "FS01",
+        "state": "off",
+        "replication_mode": "none",
+        "generation": 2,
+        "config_version": "10.0",
+        "secure_boot_enabled": true,
+        "vtpm_enabled": false,
+        "shielding_requested": false,
+        "computer": {
+          "sid": "S-1-5-21-1111111111-2222222222-3333333333-1110",
+          "name": "FS01",
+          "by_guest_name": false,
+          "guest_record": true
+        }
+      }
+    ],
+    "hyperv_admins": [
+      {
+        "sid": "S-1-5-21-1111111111-2222222222-3333333333-1201",
+        "name": "CONTOSO\\HyperV-Operators"
+      }
+    ]
+  }
+}

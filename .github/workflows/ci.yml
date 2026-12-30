@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -50,3 +51,22 @@ jobs:
       - run: go build -trimpath ./cmd/hypervhound
         env:
           CGO_ENABLED: "0"
+
+  directory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Start a Samba domain controller
+        run: |
+          docker run --rm -d --name dc01 --hostname dc01 -p 127.0.0.1:389:389 -p 127.0.0.1:636:636 \
+            -v "$PWD/internal/directory/testdata:/setup:ro" debian:12-slim sh /setup/samba.sh
+          timeout 180 sh -c 'until docker exec dc01 test -s /var/lib/samba/private/tls/cert.pem; do sleep 2; done'
+      - run: go test -count=1 -run Integration ./internal/directory
+        env:
+          HYPERVHOUND_TEST_DC: 127.0.0.1

@@ -1,0 +1,10 @@
+{
+  "format_version": 1,
+  "tool_version": "test",
+  "collected_at": "2026-01-02T00:00:00Z",
+  "host": {
+    "target": "192.0.2.50",
+    "status": "unreachable",
+    "error": "host is unreachable"
+  }
+}

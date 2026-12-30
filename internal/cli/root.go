@@ -12,6 +12,6 @@ func NewRootCommand(version string) *cobra.Command {
 		SilenceErrors: true,
 		SilenceUsage:  true,
 	}
-	root.AddCommand(newVersionCommand(version))
+	root.AddCommand(newCollectCommand(version), newBuildCommand(), newSchemaCommand(), newVersionCommand(version))
 	return root
 }
